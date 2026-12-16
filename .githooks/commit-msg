@@ -1,5 +1,5 @@
 #!/bin/sh
-# Enforce generalized, simple commit subject lines of at most 50 characters.
+# Enforce Conventional Commits (<type>: <summary>) capped at 50 characters.
 
 MSG_FILE="$1"
 SUBJECT=$(grep -v '^#' "$MSG_FILE" | head -n 1 | tr -d '\r')
@@ -12,7 +12,16 @@ fi
 LEN=${#SUBJECT}
 if [ "$LEN" -gt 50 ]; then
   echo "ERROR: Commit message is $LEN characters (max 50)."
-  echo "Keep it generalized, simple, and understandable."
+  echo "Subject: $SUBJECT"
+  exit 1
+fi
+
+PATTERN='^(feat|fix|ui|docs|test|ci|chore|refactor|build|perf): [a-z0-9].*[^.]$'
+if ! printf '%s' "$SUBJECT" | grep -Eq "$PATTERN"; then
+  echo "ERROR: Commit message must follow Conventional Commits:"
+  echo "  <type>: <short imperative description>"
+  echo "  Types: feat, fix, ui, docs, test, ci, chore, refactor, build, perf"
+  echo "  Example: feat: add elder check-in card"
   echo "Subject: $SUBJECT"
   exit 1
 fi
