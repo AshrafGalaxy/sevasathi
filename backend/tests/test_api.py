@@ -346,6 +346,55 @@ async def test_plain_text_ino_ntfy_payloads():
         assert fall.json()["alert_id"] is not None
 
 
+@pytest.mark.asyncio
+async def test_ntfy_bridge_and_alarm_cancel():
+    from app.ntfy_bridge import process_ntfy_event
+
+    await store.ensure_seeded()
+    assert await process_ntfy_event({"event": "keepalive"}) is None
+
+    res = await process_ntfy_event(
+        {
+            "id": "ntfy-msg-1",
+            "event": "message",
+            "title": "FALL DETECTED",
+            "message": "Bed-12: FALL detected, no response in 15 s. Battery 3.85 V",
+        }
+    )
+    assert res is not None
+    assert res["status"] == "accepted"
+    assert res["device_id"] == "Bed-12"
+    assert res["event_type"] == "fall"
+    assert res["alert_id"] is not None
+
+    # Duplicate ntfy message ID ignored
+    dup = await process_ntfy_event(
+        {
+            "id": "ntfy-msg-1",
+            "event": "message",
+            "title": "FALL DETECTED",
+            "message": "Bed-12: FALL detected, no response in 15 s. Battery 3.85 V",
+        }
+    )
+    assert dup is not None
+    assert dup["status"] == "ignored_duplicate"
+
+    # Alarm cancelled from INO cancels the active fall alert
+    cancel_res = await process_ntfy_event(
+        {
+            "id": "ntfy-msg-2",
+            "event": "message",
+            "title": "Alarm cancelled",
+            "message": "Bed-12: patient pressed cancel.",
+        }
+    )
+    assert cancel_res is not None
+    assert cancel_res["event_type"] == "alarm_cancelled"
+    alert = await store.get_alert(res["alert_id"])
+    assert alert is not None
+    assert alert.status == "Cancelled"
+
+
 if __name__ == "__main__":
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8011"
 
