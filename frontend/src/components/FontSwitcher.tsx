@@ -26,6 +26,12 @@ const FONT_OPTIONS = [
       '"Roboto", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif',
   },
   {
+    id: "roboto-flex",
+    label: "Roboto Flex",
+    stack:
+      '"Roboto Flex", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif',
+  },
+  {
     id: "system",
     label: "System",
     stack:
