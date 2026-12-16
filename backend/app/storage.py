@@ -371,6 +371,16 @@ class DemoStore:
             )
             resp.raise_for_status()
 
+    async def _sb_delete_one(self, table: str, match: dict[str, str]) -> None:
+        params = {k: f"eq.{v}" for k, v in match.items()}
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            resp = await client.delete(
+                self._sb_url(table),
+                headers=self._sb_headers("return=minimal"),
+                params=params,
+            )
+            resp.raise_for_status()
+
     async def ensure_seeded(self) -> None:
         if self.mode != "supabase":
             return
@@ -498,6 +508,66 @@ class DemoStore:
     # ------------------------------------------------------------------ #
     # Write APIs
     # ------------------------------------------------------------------ #
+    async def update_elder(self, elder: ElderProfile) -> ElderProfile:
+        payload = elder.model_dump()
+        elder_id = payload.pop("id")
+        if self.mode == "supabase":
+            await self._sb_patch("elders", {"id": elder_id}, payload)
+            return elder
+
+        with self._conn() as conn:
+            conn.execute(
+                """
+                update elders set
+                    name = ?, age = ?, village = ?, district = ?, phone = ?,
+                    living_situation = ?, conditions = ?, care_token_id = ?, discharge_note = ?,
+                    family_name = ?, family_relation = ?, family_phone = ?,
+                    care_partner_name = ?, care_partner_role = ?, care_partner_phone = ?,
+                    doctor_name = ?, doctor_clinic = ?, doctor_phone = ?
+                where id = ?
+                """,
+                (
+                    elder.name, elder.age, elder.village, elder.district, elder.phone,
+                    elder.living_situation, elder.conditions, elder.care_token_id, elder.discharge_note,
+                    elder.family_name, elder.family_relation, elder.family_phone,
+                    elder.care_partner_name, elder.care_partner_role, elder.care_partner_phone,
+                    elder.doctor_name, elder.doctor_clinic, elder.doctor_phone,
+                    elder.id,
+                ),
+            )
+            conn.commit()
+        return elder
+
+    async def insert_medicine(self, med: MedicineItem) -> MedicineItem:
+        if self.mode == "supabase":
+            await self._sb_insert("medicines", med.model_dump())
+            return med
+
+        with self._conn() as conn:
+            conn.execute(
+                "insert into medicines values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    med.id, med.elder_id, med.name, med.dosage, med.instruction,
+                    med.scheduled_time, med.status, med.reported_by, med.taken_at,
+                    med.snoozed_until, med.due_at,
+                ),
+            )
+            conn.commit()
+        return med
+
+    async def delete_medicine(self, med_id: str) -> bool:
+        existing = await self.get_medicine(med_id)
+        if not existing:
+            return False
+        if self.mode == "supabase":
+            await self._sb_delete_one("medicines", {"id": med_id})
+            return True
+
+        with self._conn() as conn:
+            conn.execute("delete from medicines where id = ?", (med_id,))
+            conn.commit()
+        return True
+
     async def update_medicine(self, med: MedicineItem) -> MedicineItem:
         if self.mode == "supabase":
             await self._sb_patch(

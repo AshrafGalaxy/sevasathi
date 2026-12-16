@@ -30,6 +30,26 @@ class ElderProfile(BaseModel):
     doctor_phone: str
 
 
+class ElderUpdateRequest(BaseModel):
+    name: Optional[str] = None
+    age: Optional[int] = Field(default=None, ge=1, le=130)
+    village: Optional[str] = None
+    district: Optional[str] = None
+    phone: Optional[str] = None
+    living_situation: Optional[str] = None
+    conditions: Optional[str] = None
+    discharge_note: Optional[str] = None
+    family_name: Optional[str] = None
+    family_relation: Optional[str] = None
+    family_phone: Optional[str] = None
+    care_partner_name: Optional[str] = None
+    care_partner_role: Optional[str] = None
+    care_partner_phone: Optional[str] = None
+    doctor_name: Optional[str] = None
+    doctor_clinic: Optional[str] = None
+    doctor_phone: Optional[str] = None
+
+
 class MedicineItem(BaseModel):
     id: str
     elder_id: str
@@ -47,6 +67,13 @@ class MedicineItem(BaseModel):
 class MedicineActionRequest(BaseModel):
     action: Literal["taken", "snooze", "missed"]
     snooze_minutes: int = 5
+
+
+class MedicineCreateRequest(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    dosage: str = Field(min_length=1, max_length=60)
+    instruction: str = Field(min_length=1, max_length=200)
+    scheduled_time: str = Field(pattern=r"^\d{2}:\d{2}$")
 
 
 class CheckinRecord(BaseModel):

@@ -1,5 +1,6 @@
 import asyncio
 import json
+import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
@@ -16,7 +17,10 @@ from app.models import (
     AlertCreateRequest,
     CheckinCreateRequest,
     DemoStateResponse,
+    ElderUpdateRequest,
     MedicineActionRequest,
+    MedicineCreateRequest,
+    MedicineItem,
     PendantRegisterRequest,
 )
 from app.service import (
@@ -136,6 +140,41 @@ async def create_checkin(body: CheckinCreateRequest):
     checkin = await store.insert_checkin(body.status, body.source, body.note)
     await broadcast_state("checkin_created")
     return checkin
+
+
+@app.patch("/api/elder")
+async def patch_elder(body: ElderUpdateRequest):
+    elder = await store.get_elder()
+    updates = body.model_dump(exclude_none=True)
+    updated = elder.model_copy(update=updates)
+    saved = await store.update_elder(updated)
+    await broadcast_state("state_updated")
+    return saved
+
+
+@app.post("/api/medicines")
+async def create_medicine(body: MedicineCreateRequest):
+    med = MedicineItem(
+        id=f"med-{uuid.uuid4().hex[:8]}",
+        elder_id="elder-1",
+        name=body.name.strip(),
+        dosage=body.dosage.strip(),
+        instruction=body.instruction.strip(),
+        scheduled_time=body.scheduled_time,
+        status="upcoming",
+    )
+    saved = await store.insert_medicine(med)
+    await broadcast_state("medicine_updated")
+    return saved
+
+
+@app.delete("/api/medicines/{med_id}")
+async def remove_medicine(med_id: str):
+    deleted = await store.delete_medicine(med_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Medicine not found")
+    await broadcast_state("medicine_updated")
+    return {"status": "deleted", "id": med_id}
 
 
 @app.post("/api/medicines/{med_id}/action")
