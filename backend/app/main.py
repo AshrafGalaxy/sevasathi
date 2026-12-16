@@ -147,12 +147,16 @@ async def post_medicine_action(med_id: str, body: MedicineActionRequest):
 
 @app.post("/api/demo/trigger-medicine-reminder")
 async def post_trigger_medicine_reminder():
+    if not settings.demo_mode:
+        raise HTTPException(status_code=403, detail="Demo endpoints disabled")
     med = await trigger_medicine_reminder_now()
     return {"status": "triggered", "medicine": med}
 
 
 @app.post("/api/demo/reset")
 async def post_demo_reset():
+    if not settings.demo_mode:
+        raise HTTPException(status_code=403, detail="Demo endpoints disabled")
     await store.reset_demo_data()
     await broadcast_state("demo_reset")
     return {"status": "reset"}
@@ -160,6 +164,8 @@ async def post_demo_reset():
 
 @app.post("/api/pendant/simulate-fall")
 async def post_simulate_fall():
+    if not settings.demo_mode:
+        raise HTTPException(status_code=403, detail="Demo endpoints disabled")
     result = await process_pendant_payload(
         {
             "device_id": "SS-PND-001",

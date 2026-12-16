@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     pendant_device_key: str = "sevasathi-demo-key-2026"
     pendant_offline_seconds: int = 45
     escalation_step_seconds: int = 30
+    demo_mode: bool = True
+    default_timezone: str = "Asia/Kolkata"
 
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     sqlite_path: str = "sevasathi_demo.db"

@@ -3,6 +3,7 @@ import logging
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from app.config import settings
 from app.events import broadcaster
@@ -91,6 +92,7 @@ async def build_state() -> DemoStateResponse:
 
     return DemoStateResponse(
         backend_mode="supabase" if store.mode == "supabase" else "sqlite_demo",
+        demo_mode=settings.demo_mode,
         escalation_step_seconds=settings.escalation_step_seconds,
         pendant_offline_seconds=settings.pendant_offline_seconds,
         elder=elder,
@@ -367,7 +369,11 @@ async def background_watcher_loop() -> None:
 
             # 3. Scheduled & snoozed medicine reminders
             medicines = await store.list_medicines()
-            local_hhmm = datetime.now().strftime("%H:%M")
+            try:
+                tz = ZoneInfo(settings.default_timezone)
+            except ZoneInfoNotFoundError:
+                tz = timezone.utc
+            local_hhmm = datetime.now(tz).strftime("%H:%M")
             med_triggered = False
             for med in medicines:
                 if med.status == "upcoming" and med.scheduled_time == local_hhmm:

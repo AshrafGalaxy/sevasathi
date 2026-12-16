@@ -102,6 +102,7 @@ export interface PendantEventRecord {
 
 export interface DemoStateResponse {
   backend_mode: "supabase" | "sqlite_demo";
+  demo_mode?: boolean;
   escalation_step_seconds: number;
   pendant_offline_seconds: number;
   elder: ElderProfile;

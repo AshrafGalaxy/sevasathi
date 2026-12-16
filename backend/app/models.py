@@ -135,6 +135,7 @@ class NormalizedPendantEvent(BaseModel):
 
 class DemoStateResponse(BaseModel):
     backend_mode: Literal["supabase", "sqlite_demo"]
+    demo_mode: bool = True
     escalation_step_seconds: int
     pendant_offline_seconds: int
     elder: ElderProfile
