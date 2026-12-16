@@ -8,10 +8,18 @@ interface Props {
   subtitle: string;
   currentRole: Role;
   connected: boolean;
+  demoMode?: boolean;
   onSwitchRole: (role: Role) => void;
 }
 
-export function DemoControlsBar({ title, subtitle, currentRole, connected, onSwitchRole }: Props) {
+export function DemoControlsBar({
+  title,
+  subtitle,
+  currentRole,
+  connected,
+  demoMode = true,
+  onSwitchRole,
+}: Props) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
 
   async function runAction(key: string, fn: () => Promise<unknown>) {
@@ -87,40 +95,42 @@ export function DemoControlsBar({ title, subtitle, currentRole, connected, onSwi
         </div>
 
         {/* Bottom slim Demo Controls strip */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
-          <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
-            <Sparkles className="w-3.5 h-3.5 text-teal-600" />
-            <span>Demo Controls</span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => runAction("med", triggerMedicineReminderNow)}
-              disabled={busyAction !== null}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <Pill className="w-3.5 h-3.5 text-amber-600" />
-              Trigger Medicine Reminder
-            </button>
+        {demoMode && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
+              <Sparkles className="w-3.5 h-3.5 text-teal-600" />
+              <span>Demo Controls</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => runAction("med", triggerMedicineReminderNow)}
+                disabled={busyAction !== null}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <Pill className="w-3.5 h-3.5 text-amber-600" />
+                Trigger Medicine Reminder
+              </button>
 
-            <button
-              onClick={() => runAction("fall", simulatePendantFall)}
-              disabled={busyAction !== null}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <Activity className="w-3.5 h-3.5 text-rose-600" />
-              Simulate Fall (TEST)
-            </button>
+              <button
+                onClick={() => runAction("fall", simulatePendantFall)}
+                disabled={busyAction !== null}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-900 border border-rose-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <Activity className="w-3.5 h-3.5 text-rose-600" />
+                Simulate Fall (TEST)
+              </button>
 
-            <button
-              onClick={() => runAction("reset", resetDemoData)}
-              disabled={busyAction !== null}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reset Demo
-            </button>
+              <button
+                onClick={() => runAction("reset", resetDemoData)}
+                disabled={busyAction !== null}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-xs font-bold transition-colors cursor-pointer disabled:opacity-60"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                Reset Demo
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </header>
   );

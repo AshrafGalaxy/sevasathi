@@ -55,6 +55,7 @@ export function DoctorDashboard({ state, connected, onSwitchRole }: Props) {
         subtitle={`${actorName} • ${responderMode === "Doctor" ? elder.doctor_clinic : elder.care_partner_role}`}
         currentRole="doctor"
         connected={connected}
+        demoMode={state.demo_mode ?? true}
         onSwitchRole={onSwitchRole}
       />
 

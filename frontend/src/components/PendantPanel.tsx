@@ -7,6 +7,7 @@ interface Props {
   pendant: PendantDevice;
   events: PendantEventRecord[];
   offlineSeconds: number;
+  demoMode?: boolean;
 }
 
 function formatTs(iso: string | null): string {
@@ -20,7 +21,7 @@ function formatTs(iso: string | null): string {
   });
 }
 
-export function PendantPanel({ pendant, events, offlineSeconds }: Props) {
+export function PendantPanel({ pendant, events, offlineSeconds, demoMode = true }: Props) {
   const [simulating, setSimulating] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
 
@@ -59,14 +60,16 @@ export function PendantPanel({ pendant, events, offlineSeconds }: Props) {
           </div>
         </div>
 
-        <button
-          onClick={handleSimulateFall}
-          disabled={simulating}
-          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs cursor-pointer disabled:opacity-60"
-        >
-          <Activity className="w-4 h-4" />
-          Simulate Fall (TEST)
-        </button>
+        {demoMode && (
+          <button
+            onClick={handleSimulateFall}
+            disabled={simulating}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-xs cursor-pointer disabled:opacity-60"
+          >
+            <Activity className="w-4 h-4" />
+            Simulate Fall (TEST)
+          </button>
+        )}
       </div>
 
       <div className="p-5 space-y-5">
@@ -136,7 +139,7 @@ export function PendantPanel({ pendant, events, offlineSeconds }: Props) {
               Fall &amp; SOS Events ({fallEvents.length})
             </h3>
 
-            {pendant.last_payload && (
+            {demoMode && pendant.last_payload && (
               <button
                 onClick={() => setShowRaw((v) => !v)}
                 className="inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-800 cursor-pointer"
@@ -147,7 +150,7 @@ export function PendantPanel({ pendant, events, offlineSeconds }: Props) {
             )}
           </div>
 
-          {showRaw && pendant.last_payload && (
+          {demoMode && showRaw && pendant.last_payload && (
             <div className="rounded-xl bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 overflow-x-auto">
               <pre className="whitespace-pre-wrap break-all font-mono">
                 {JSON.stringify(pendant.last_payload, null, 2)}

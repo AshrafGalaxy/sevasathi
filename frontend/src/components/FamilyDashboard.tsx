@@ -54,6 +54,7 @@ export function FamilyDashboard({ state, connected, onSwitchRole }: Props) {
         subtitle={`${elder.family_name} • ${elder.family_relation}`}
         currentRole="family"
         connected={connected}
+        demoMode={state.demo_mode ?? true}
         onSwitchRole={onSwitchRole}
       />
 
@@ -316,6 +317,7 @@ export function FamilyDashboard({ state, connected, onSwitchRole }: Props) {
           pendant={pendant}
           events={pendant_events}
           offlineSeconds={state.pendant_offline_seconds}
+          demoMode={state.demo_mode ?? true}
         />
       </main>
     </div>

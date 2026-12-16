@@ -4,10 +4,11 @@ import type { Role } from "../types";
 interface Props {
   onSelectRole: (role: Role) => void;
   backendMode?: "supabase" | "sqlite_demo";
+  demoMode?: boolean;
   connected: boolean;
 }
 
-export function ChooseRoleScreen({ onSelectRole, backendMode, connected }: Props) {
+export function ChooseRoleScreen({ onSelectRole, backendMode, demoMode = true, connected }: Props) {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-4xl">
@@ -19,7 +20,7 @@ export function ChooseRoleScreen({ onSelectRole, backendMode, connected }: Props
           />
           <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-sm font-semibold mb-4">
             <HeartPulse className="w-4 h-4" />
-            <span>SevaSathi Prototype Demo</span>
+            <span>{demoMode ? "SevaSathi Prototype Demo" : "SevaSathi Care Network"}</span>
             <span className="text-teal-500">•</span>
             <span className={connected ? "text-emerald-700" : "text-amber-700"}>
               {connected ? "Live Sync Ready" : "Connecting..."}
@@ -127,17 +128,19 @@ export function ChooseRoleScreen({ onSelectRole, backendMode, connected }: Props
           </div>
         </div>
 
-        <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-amber-900">
-          <div className="flex items-center gap-2.5">
-            <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0" />
-            <span>
-              <strong>Sample Data Only:</strong> Prototype demo (Kamala Devi, Budbud pilot profile). Notifications are simulated; in a real emergency always call 108 / 112.
+        {demoMode && (
+          <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-amber-900">
+            <div className="flex items-center gap-2.5">
+              <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0" />
+              <span>
+                <strong>Sample Data Only:</strong> Prototype demo (Kamala Devi, Budbud pilot profile). Notifications are simulated; in a real emergency always call 108 / 112.
+              </span>
+            </div>
+            <span className="shrink-0 font-mono text-xs px-2.5 py-1 rounded bg-white border border-amber-200 text-amber-800">
+              Store: {backendMode === "supabase" ? "Supabase" : "Local SQLite Demo"}
             </span>
           </div>
-          <span className="shrink-0 font-mono text-xs px-2.5 py-1 rounded bg-white border border-amber-200 text-amber-800">
-            Store: {backendMode === "supabase" ? "Supabase" : "Local SQLite Demo"}
-          </span>
-        </div>
+        )}
       </div>
     </div>
   );

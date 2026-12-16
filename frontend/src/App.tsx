@@ -78,6 +78,7 @@ export function App() {
       <ChooseRoleScreen
         onSelectRole={selectRole}
         backendMode={state?.backend_mode}
+        demoMode={state?.demo_mode ?? true}
         connected={connected}
       />
     );
