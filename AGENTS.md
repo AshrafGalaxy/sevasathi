@@ -37,7 +37,8 @@ Never commit directly to `main`. Always follow this flow:
 
 ## 3. Commit Message Rule (STRICT)
 
-- **Maximum 50 characters** on the commit subject line (enforced by `.githooks/commit-msg`).
+- **Keep commits small and separate**: Make one focused commit per logical change. Never stack or bundle unrelated changes into a single commit.
+- **Maximum 50 characters** on the commit subject line (enforced by `.githooks/commit-msg` and CI).
 - **Generalized, simple, and understandable** — describe *what* the change does in plain English so anyone can understand it at a glance.
 - Avoid file paths, ticket IDs, or overly technical jargon in the subject line.
 - Good examples (all <= 50 chars):
