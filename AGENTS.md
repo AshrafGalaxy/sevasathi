@@ -37,16 +37,18 @@ Never commit directly to `main`. Always follow this flow:
 
 ## 3. Commit Message Rule (STRICT)
 
+- **Format**: `<type>: <short imperative description>` (Conventional Commits).
+  - Allowed types: `feat`, `fix`, `ui`, `docs`, `test`, `ci`, `chore`, `refactor`, `build`, `perf`.
+  - Use `ui:` for UI/CSS/layout changes.
+  - Lowercase imperative summary, no trailing period.
 - **Keep commits small and separate**: Make one focused commit per logical change. Never stack or bundle unrelated changes into a single commit.
 - **Maximum 50 characters** on the commit subject line (enforced by `.githooks/commit-msg` and CI).
-- **Generalized, simple, and understandable** — describe *what* the change does in plain English so anyone can understand it at a glance.
-- Avoid file paths, ticket IDs, or overly technical jargon in the subject line.
 - Good examples (all <= 50 chars):
-  - `Add repo config, rules, and git commit hook`
-  - `Fix pendant boolean parsing for string flags`
-  - `Add pytest suite for backend API and timers`
-  - `Add frontend component tests and E2E demo`
-  - `Update README with local setup instructions`
+  - `feat: add initial SevaSathi demo prototype`
+  - `fix: resolve backend bugs and add pytest suite`
+  - `ui: improve elder help button contrast`
+  - `docs: add product requirements document`
+  - `chore: add repo config, rules, and git hook`
 
 ## 4. Coding & Safety Rules
 

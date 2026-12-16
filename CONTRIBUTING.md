@@ -37,9 +37,10 @@ Thank you for contributing to SevaSathi!
 3. Make changes, then verify:
    - Frontend: `cd frontend; npm run build`
    - Backend: run tests from `backend/`
-4. Commit with a **simple, generalized message of 50 characters or fewer**:
+4. Commit using **Conventional Commits** (`<type>: <summary>`, max 50 characters):
+   - Types: `feat`, `fix`, `ui`, `docs`, `test`, `ci`, `chore`, `refactor`, `build`, `perf`
    ```powershell
-   git commit -m "Add unit tests for pendant payload parser"
+   git commit -m "test: add pendant payload parser tests"
    ```
 5. Push and open a Pull Request into `main`:
    ```powershell
