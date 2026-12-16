@@ -28,3 +28,6 @@ Thumbs.db
 # Private / Local Docs
 prototype.pdf
 docs/PROTOTYPE_SPEC.md
+circuit.pdf
+*.ino
+*.docx
