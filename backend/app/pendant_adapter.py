@@ -8,6 +8,7 @@ hardware team's schema changes only require updating `normalize_pendant_payload`
 
 import hashlib
 import json
+import re
 import time
 from typing import Any, Optional
 
@@ -136,3 +137,37 @@ def normalize_pendant_payload(payload: dict[str, Any]) -> NormalizedPendantEvent
         battery_voltage=battery_voltage,
         raw_payload=payload,
     )
+
+
+def parse_text_pendant_payload(body_text: str, title: Optional[str] = None) -> dict[str, Any]:
+    """Convert plain-text / ntfy-style HTTP payloads (e.g., from Arduino/ESP32) into a dict."""
+    combined = f"{title or ''} {body_text}".strip()
+    lower = combined.lower()
+
+    if "sos" in lower or "panic" in lower:
+        event_type = "sos"
+    elif "fall" in lower:
+        event_type = "fall"
+    elif "low battery" in lower or "battery_low" in lower or "power_cut" in lower:
+        event_type = "low_battery"
+    elif "pill" in lower or "reed" in lower:
+        event_type = "pill_opened"
+    elif "inactivity" in lower or "no motion" in lower:
+        event_type = "inactivity"
+    else:
+        event_type = "heartbeat"
+
+    device_match = re.match(r"^([A-Za-z0-9_-]{2,32})(?:\s|:)", body_text.strip())
+    device_id = device_match.group(1) if device_match else "SS-PND-001"
+
+    batt_match = re.search(r"(\d+(?:\.\d+)?)\s*v\b", lower)
+    payload: dict[str, Any] = {
+        "device_id": device_id,
+        "event_type": event_type,
+        "raw_text": body_text.strip(),
+    }
+    if title:
+        payload["title"] = title
+    if batt_match:
+        payload["battery_v"] = float(batt_match.group(1))
+    return payload

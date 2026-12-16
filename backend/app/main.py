@@ -26,6 +26,7 @@ from app.models import (
     MedicineItem,
     PendantRegisterRequest,
 )
+from app.pendant_adapter import parse_text_pendant_payload
 from app.ratelimit import rate_limit_guard
 from app.service import (
     accept_alert,
@@ -289,14 +290,29 @@ async def register_pendant_device(
 
 @app.post("/api/pendant/event", dependencies=[Depends(rate_limit_guard)])
 async def post_pendant_event(
-    payload: dict[str, Any],
+    request: Request,
     x_device_key: Optional[str] = Header(default=None, alias="X-Device-Key"),
     device_key: Optional[str] = Query(default=None),
+    title: Optional[str] = Header(default=None, alias="Title"),
 ):
     """
-    Single endpoint for the hardware pendant (fall + heartbeat + sos).
+    Universal endpoint for hardware pendants (JSON or plain-text/ntfy POST).
     Protected by X-Device-Key header, query param, or `device_key` in JSON body.
     """
+    raw_bytes = await request.body()
+    raw_text = raw_bytes.decode("utf-8", errors="replace").strip()
+    payload: dict[str, Any]
+    if raw_text.startswith("{"):
+        try:
+            parsed = json.loads(raw_text)
+        except json.JSONDecodeError as exc:
+            raise HTTPException(status_code=400, detail="Invalid JSON payload") from exc
+        if not isinstance(parsed, dict):
+            raise HTTPException(status_code=400, detail="JSON payload must be an object")
+        payload = parsed
+    else:
+        payload = parse_text_pendant_payload(raw_text, title=title)
+
     raw_device_id = str(
         payload.get("device_id") or payload.get("deviceId") or payload.get("dev_id") or payload.get("id") or ""
     ).strip() or None
