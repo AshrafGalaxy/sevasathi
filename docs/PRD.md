@@ -1,8 +1,8 @@
-# Product Requirements Document (PRD) — SevaSathi
+# Product Requirements Document (PRD): SevaSathi
 
 ## 1. Overview & Problem Statement
 
-Elderly individuals living alone—especially in semi-urban and rural areas—face delayed help during falls, sudden illness, or missed medication. Family members often live in other cities, while local community health workers (ASHA workers) and primary health clinics need timely, clear escalation without complex logins or heavy apps.
+Elderly individuals living alone, especially in semi-urban and rural areas, face delayed help during falls, sudden illness, or missed medication. Family members often live in other cities, while local community health workers (ASHA workers) and primary health clinics need timely, clear escalation without complex logins or heavy apps.
 
 **SevaSathi** is a lightweight elderly-care and fall-alert prototype combining:
 - A bedside web unit for the elder with large buttons, voice/chime prompts, and multilingual support (English, Hindi, Bengali).

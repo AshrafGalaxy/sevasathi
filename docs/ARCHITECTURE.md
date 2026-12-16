@@ -1,4 +1,4 @@
-# System Architecture — SevaSathi
+# System Architecture: SevaSathi
 
 This guide explains how SevaSathi works for different readers: product/clinical reviewers, frontend developers, backend developers, and the hardware team.
 

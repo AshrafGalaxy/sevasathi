@@ -1,4 +1,4 @@
-# Technical Requirements Document (TRD) — SevaSathi
+# Technical Requirements Document (TRD): SevaSathi
 
 ## 1. Tech Stack
 

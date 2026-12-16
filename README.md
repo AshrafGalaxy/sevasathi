@@ -1,8 +1,8 @@
-# SevaSathi — Elderly-Care & Fall-Alert Demo
+# SevaSathi: Elderly-Care & Fall-Alert Demo
 
 A working elderly-care and fall-alert prototype built with **React + TypeScript**, **FastAPI**, and **Supabase** (with automatic local SQLite fallback so it runs out of the box with zero configuration).
 
-> **Sample Data Only:** Uses fictional data (Kamala Devi, Budbud pilot profile). Notifications are labeled **Simulated** — no real SMS or voice calls are placed. In a real emergency, always call **108 / 112**.
+> **Sample Data Only:** Uses fictional data (Kamala Devi, Budbud pilot profile). Notifications are labeled **Simulated**; no real SMS or voice calls are placed. In a real emergency, always call **108 / 112**.
 
 ---
 

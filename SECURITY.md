@@ -1,4 +1,4 @@
-# Security Policy & Guidelines — SevaSathi
+# Security Policy & Guidelines: SevaSathi
 
 ## 1. Secrets & Environment Files
 

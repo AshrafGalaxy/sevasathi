@@ -1,4 +1,4 @@
-# AGENTS.md — SevaSathi Repository Guide
+# AGENTS.md: SevaSathi Repository Guide
 
 This file defines the mandatory workflow, conventions, and project context for AI agents and contributors working in `seva-sathi`.
 
