@@ -128,6 +128,34 @@ async def test_api_integration():
         await run_api_checks(client)
 
 
+@pytest.mark.asyncio
+async def test_third_party_device_and_query_key():
+    await store.ensure_seeded()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=10.0) as client:
+        r = await client.post(
+            "/api/pendant/event",
+            params={"device_key": settings.pendant_device_key},
+            json={"device_id": "ESP32-BED-99", "event_type": "hb", "seq": 1},
+        )
+        assert r.status_code == 200
+        assert r.json()["device_id"] == "ESP32-BED-99"
+
+        state = (await client.get("/api/state")).json()
+        assert state["pendant"]["device_id"] == "ESP32-BED-99"
+        assert state["pendant"]["is_online"] is True
+
+
+@pytest.mark.asyncio
+async def test_demo_mode_gate(monkeypatch):
+    await store.ensure_seeded()
+    monkeypatch.setattr(settings, "demo_mode", False)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=10.0) as client:
+        assert (await client.post("/api/demo/reset")).status_code == 403
+        assert (await client.post("/api/pendant/simulate-fall")).status_code == 403
+
+
 if __name__ == "__main__":
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8011"
 
