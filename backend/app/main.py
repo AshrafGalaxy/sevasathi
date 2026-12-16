@@ -85,14 +85,26 @@ async def get_state() -> DemoStateResponse:
 
 
 @app.get("/api/events/stream", dependencies=[Depends(require_auth)])
-async def events_stream(request: Request) -> StreamingResponse:
+async def events_stream(
+    request: Request,
+    last_event_id: Optional[str] = Header(default=None, alias="Last-Event-ID"),
+) -> StreamingResponse:
     queue = broadcaster.subscribe()
 
     async def generator():
         try:
-            # Send initial state snapshot on connect
-            state = await build_state()
-            yield f"event: state_updated\ndata: {json.dumps(state.model_dump())}\n\n"
+            replayed = False
+            if last_event_id and last_event_id.isdigit():
+                missed = broadcaster.replay_since(int(last_event_id))
+                for msg in missed:
+                    yield msg
+                    replayed = True
+
+            if not replayed:
+                # Send initial state snapshot on connect
+                state = await build_state()
+                yield f"event: state_updated\ndata: {json.dumps(state.model_dump())}\n\n"
+
             while True:
                 if await request.is_disconnected():
                     break
