@@ -7,6 +7,9 @@ def test_event_type_aliases():
     assert normalize_pendant_payload({"event_type": "fall_detected"}).event_type == "fall"
     assert normalize_pendant_payload({"type": "hb"}).event_type == "heartbeat"
     assert normalize_pendant_payload({"event": "panic"}).event_type == "sos"
+    assert normalize_pendant_payload({"event_type": "reed_open"}).event_type == "pill_opened"
+    assert normalize_pendant_payload({"event_type": "power_cut"}).event_type == "low_battery"
+    assert normalize_pendant_payload({"event_type": "pir_idle"}).event_type == "inactivity"
 
 
 def test_invalid_event_type_raises():

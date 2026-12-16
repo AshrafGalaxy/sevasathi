@@ -190,6 +190,47 @@ async def test_alert_state_machine_guards():
         assert (await client.post(f"/api/alerts/{aid}/cancel")).json()["status"] == "Accepted"
 
 
+@pytest.mark.asyncio
+async def test_hardware_register_pill_and_inactivity():
+    await store.ensure_seeded()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=10.0) as client:
+        # Register a bedside unit
+        reg = await client.post(
+            "/api/pendant/register",
+            headers={"X-Device-Key": settings.pendant_device_key},
+            json={"device_id": "ESP32-BED-01"},
+        )
+        assert reg.status_code == 200
+        assert reg.json()["device_id"] == "ESP32-BED-01"
+
+        devices = (await client.get("/api/pendant/devices")).json()
+        assert any(d["device_id"] == "ESP32-BED-01" for d in devices)
+
+        # Trigger due medicine then confirm via pill_opened sensor event
+        due_med = (await client.post("/api/demo/trigger-medicine-reminder")).json()["medicine"]
+        r = await client.post(
+            "/api/pendant/event",
+            headers={"X-Device-Key": settings.pendant_device_key},
+            json={"device_id": "ESP32-BED-01", "event_type": "reed_open", "seq": 1},
+        )
+        assert r.status_code == 200
+        state = (await client.get("/api/state")).json()
+        updated_med = next(m for m in state["medicines"] if m["id"] == due_med["id"])
+        assert updated_med["status"] == "taken"
+        assert updated_med["reported_by"] == "pillbox-sensor"
+
+        # Inactivity sensor event logs a not_well check-in
+        r2 = await client.post(
+            "/api/pendant/event",
+            headers={"X-Device-Key": settings.pendant_device_key},
+            json={"device_id": "ESP32-BED-01", "event_type": "pir_idle", "seq": 2},
+        )
+        assert r2.status_code == 200
+        state2 = (await client.get("/api/state")).json()
+        assert state2["checkins"][0]["status"] == "not_well"
+
+
 if __name__ == "__main__":
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8011"
 
