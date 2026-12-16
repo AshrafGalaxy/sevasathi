@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     medicine_missed_minutes: int = 60
     demo_mode: bool = True
     default_timezone: str = "Asia/Kolkata"
+    auth_required: bool = False
+    supabase_jwt_secret: str = ""
+    api_auth_token: str = ""
+    rate_limit_per_minute: int = 60
 
     notification_webhook_url: str = ""
     twilio_account_sid: str = ""

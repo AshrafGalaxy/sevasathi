@@ -5,13 +5,15 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.auth import require_auth
 from app.config import settings
 from app.events import broadcaster
+from app.ratelimit import rate_limit_guard
 from app.models import (
     AlertActionRequest,
     AlertCreateRequest,
@@ -69,12 +71,12 @@ async def health() -> dict[str, str]:
     return {"status": "ok", "mode": store.mode}
 
 
-@app.get("/api/state", response_model=DemoStateResponse)
+@app.get("/api/state", response_model=DemoStateResponse, dependencies=[Depends(require_auth)])
 async def get_state() -> DemoStateResponse:
     return await build_state()
 
 
-@app.get("/api/events/stream")
+@app.get("/api/events/stream", dependencies=[Depends(require_auth)])
 async def events_stream(request: Request) -> StreamingResponse:
     queue = broadcaster.subscribe()
 
@@ -105,13 +107,13 @@ async def events_stream(request: Request) -> StreamingResponse:
     )
 
 
-@app.post("/api/alerts")
+@app.post("/api/alerts", dependencies=[Depends(require_auth), Depends(rate_limit_guard)])
 async def create_alert(body: AlertCreateRequest):
     alert = await trigger_alert(body.trigger_type, is_test=body.is_test)
     return alert
 
 
-@app.post("/api/alerts/{alert_id}/accept")
+@app.post("/api/alerts/{alert_id}/accept", dependencies=[Depends(require_auth)])
 async def post_accept_alert(alert_id: str, body: AlertActionRequest):
     alert = await accept_alert(alert_id, body.actor_name, body.actor_role)
     if not alert:
@@ -119,7 +121,7 @@ async def post_accept_alert(alert_id: str, body: AlertActionRequest):
     return alert
 
 
-@app.post("/api/alerts/{alert_id}/resolve")
+@app.post("/api/alerts/{alert_id}/resolve", dependencies=[Depends(require_auth)])
 async def post_resolve_alert(alert_id: str, body: AlertActionRequest):
     alert = await resolve_alert(alert_id, body.actor_name, body.actor_role)
     if not alert:
@@ -127,7 +129,7 @@ async def post_resolve_alert(alert_id: str, body: AlertActionRequest):
     return alert
 
 
-@app.post("/api/alerts/{alert_id}/cancel")
+@app.post("/api/alerts/{alert_id}/cancel", dependencies=[Depends(require_auth)])
 async def post_cancel_alert(alert_id: str):
     alert = await cancel_alert(alert_id)
     if not alert:
@@ -149,14 +151,14 @@ async def post_dtmf_accept(alert_id: str, payload: dict[str, Any]):
     return alert
 
 
-@app.post("/api/checkins")
+@app.post("/api/checkins", dependencies=[Depends(require_auth)])
 async def create_checkin(body: CheckinCreateRequest):
     checkin = await store.insert_checkin(body.status, body.source, body.note)
     await broadcast_state("checkin_created")
     return checkin
 
 
-@app.patch("/api/elder")
+@app.patch("/api/elder", dependencies=[Depends(require_auth)])
 async def patch_elder(body: ElderUpdateRequest):
     elder = await store.get_elder()
     updates = body.model_dump(exclude_none=True)
@@ -166,7 +168,7 @@ async def patch_elder(body: ElderUpdateRequest):
     return saved
 
 
-@app.post("/api/medicines")
+@app.post("/api/medicines", dependencies=[Depends(require_auth)])
 async def create_medicine(body: MedicineCreateRequest):
     med = MedicineItem(
         id=f"med-{uuid.uuid4().hex[:8]}",
@@ -182,7 +184,7 @@ async def create_medicine(body: MedicineCreateRequest):
     return saved
 
 
-@app.delete("/api/medicines/{med_id}")
+@app.delete("/api/medicines/{med_id}", dependencies=[Depends(require_auth)])
 async def remove_medicine(med_id: str):
     deleted = await store.delete_medicine(med_id)
     if not deleted:
@@ -191,7 +193,7 @@ async def remove_medicine(med_id: str):
     return {"status": "deleted", "id": med_id}
 
 
-@app.post("/api/medicines/{med_id}/action")
+@app.post("/api/medicines/{med_id}/action", dependencies=[Depends(require_auth)])
 async def post_medicine_action(med_id: str, body: MedicineActionRequest):
     med = await handle_medicine_action(med_id, body.action, body.snooze_minutes)
     if not med:
@@ -231,7 +233,7 @@ async def post_simulate_fall():
     return result
 
 
-@app.get("/api/pendant/devices")
+@app.get("/api/pendant/devices", dependencies=[Depends(require_auth)])
 async def list_pendant_devices():
     return await store.list_pendants()
 
@@ -266,7 +268,7 @@ async def register_pendant_device(
     return saved
 
 
-@app.post("/api/pendant/event")
+@app.post("/api/pendant/event", dependencies=[Depends(rate_limit_guard)])
 async def post_pendant_event(
     payload: dict[str, Any],
     x_device_key: Optional[str] = Header(default=None, alias="X-Device-Key"),
