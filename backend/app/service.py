@@ -234,6 +234,7 @@ async def trigger_medicine_reminder_now() -> MedicineItem:
 
     target.status = "due"
     target.snoozed_until = None
+    target.due_at = now_iso()
     await store.update_medicine(target)
     await broadcast_state("medicine_reminder")
     return target
@@ -249,14 +250,17 @@ async def handle_medicine_action(med_id: str, action: str, snooze_minutes: int =
         med.reported_by = "user-reported"
         med.taken_at = now_iso()
         med.snoozed_until = None
+        med.due_at = None
     elif action == "missed":
         med.status = "missed"
         med.reported_by = "user-reported"
         med.taken_at = now_iso()
         med.snoozed_until = None
+        med.due_at = None
     elif action == "snooze":
         med.status = "snoozed"
         med.snoozed_until = (now_utc() + timedelta(minutes=snooze_minutes)).isoformat()
+        med.due_at = None
 
     await store.update_medicine(med)
     await broadcast_state("medicine_updated")
@@ -378,6 +382,7 @@ async def background_watcher_loop() -> None:
             for med in medicines:
                 if med.status == "upcoming" and med.scheduled_time == local_hhmm:
                     med.status = "due"
+                    med.due_at = now.isoformat()
                     await store.update_medicine(med)
                     med_triggered = True
                 elif med.status == "snoozed" and med.snoozed_until:
@@ -385,8 +390,17 @@ async def background_watcher_loop() -> None:
                     if wake_at and now >= wake_at:
                         med.status = "due"
                         med.snoozed_until = None
+                        med.due_at = now.isoformat()
                         await store.update_medicine(med)
                         med_triggered = True
+                elif med.status == "due" and med.due_at:
+                    due_since = _parse_iso(med.due_at)
+                    if due_since and (now - due_since).total_seconds() >= settings.medicine_missed_minutes * 60:
+                        med.status = "missed"
+                        med.reported_by = "auto-timeout"
+                        med.due_at = None
+                        await store.update_medicine(med)
+                        changed = True
 
             if med_triggered:
                 await broadcast_state("medicine_reminder")

@@ -41,6 +41,7 @@ class MedicineItem(BaseModel):
     reported_by: Optional[str] = None
     taken_at: Optional[str] = None
     snoozed_until: Optional[str] = None
+    due_at: Optional[str] = None
 
 
 class MedicineActionRequest(BaseModel):

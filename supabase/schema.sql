@@ -34,7 +34,8 @@ create table if not exists medicines (
   status text not null default 'upcoming',
   reported_by text,
   taken_at text,
-  snoozed_until text
+  snoozed_until text,
+  due_at text
 );
 
 create table if not exists checkins (

@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     pendant_device_key: str = "sevasathi-demo-key-2026"
     pendant_offline_seconds: int = 45
     escalation_step_seconds: int = 30
+    medicine_missed_minutes: int = 60
     demo_mode: bool = True
     default_timezone: str = "Asia/Kolkata"
 

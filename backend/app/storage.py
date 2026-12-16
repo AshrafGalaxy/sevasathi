@@ -202,7 +202,8 @@ class DemoStore:
                     status text not null,
                     reported_by text,
                     taken_at text,
-                    snoozed_until text
+                    snoozed_until text,
+                    due_at text
                 );
 
                 create table if not exists checkins (
@@ -255,6 +256,10 @@ class DemoStore:
                 );
                 """
             )
+            cols = {r[1] for r in conn.execute("pragma table_info(medicines)").fetchall()}
+            if "due_at" not in cols:
+                conn.execute("alter table medicines add column due_at text")
+
             cur = conn.execute("select count(*) as cnt from elders")
             if cur.fetchone()["cnt"] == 0:
                 self._seed_sqlite(conn)
@@ -282,8 +287,12 @@ class DemoStore:
         )
         for m in default_medicines():
             conn.execute(
-                "insert into medicines values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (m.id, m.elder_id, m.name, m.dosage, m.instruction, m.scheduled_time, m.status, m.reported_by, m.taken_at, m.snoozed_until),
+                "insert into medicines values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    m.id, m.elder_id, m.name, m.dosage, m.instruction,
+                    m.scheduled_time, m.status, m.reported_by, m.taken_at,
+                    m.snoozed_until, m.due_at,
+                ),
             )
         for c in default_checkins():
             conn.execute(
@@ -499,6 +508,7 @@ class DemoStore:
                     "reported_by": med.reported_by,
                     "taken_at": med.taken_at,
                     "snoozed_until": med.snoozed_until,
+                    "due_at": med.due_at,
                 },
             )
             return med
@@ -507,10 +517,10 @@ class DemoStore:
             conn.execute(
                 """
                 update medicines
-                set status = ?, reported_by = ?, taken_at = ?, snoozed_until = ?
+                set status = ?, reported_by = ?, taken_at = ?, snoozed_until = ?, due_at = ?
                 where id = ?
                 """,
-                (med.status, med.reported_by, med.taken_at, med.snoozed_until, med.id),
+                (med.status, med.reported_by, med.taken_at, med.snoozed_until, med.due_at, med.id),
             )
             conn.commit()
         return med
