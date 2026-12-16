@@ -231,6 +231,91 @@ async def test_hardware_register_pill_and_inactivity():
         assert state2["checkins"][0]["status"] == "not_well"
 
 
+@pytest.mark.asyncio
+async def test_elder_medicine_crud_and_dtmf_accept():
+    await store.ensure_seeded()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=10.0) as client:
+        # Update elder contact
+        patched = await client.patch("/api/elder", json={"family_name": "Anita Devi"})
+        assert patched.status_code == 200
+        assert patched.json()["family_name"] == "Anita Devi"
+
+        # Add & delete medicine
+        created_med = await client.post(
+            "/api/medicines",
+            json={
+                "name": "Vitamin D",
+                "dosage": "1 capsule",
+                "instruction": "After lunch",
+                "scheduled_time": "13:30",
+            },
+        )
+        assert created_med.status_code == 200
+        med_id = created_med.json()["id"]
+
+        deleted = await client.delete(f"/api/medicines/{med_id}")
+        assert deleted.status_code == 200
+        assert deleted.json()["status"] == "deleted"
+
+        # DTMF press-1 accept
+        alert = (await client.post("/api/alerts", json={"trigger_type": "help_button"})).json()
+        ignored = await client.post(f"/api/alerts/{alert['id']}/dtmf-accept", json={"Digits": "9"})
+        assert ignored.status_code == 200
+        assert ignored.json()["status"] == "ignored"
+
+        accepted = await client.post(
+            f"/api/alerts/{alert['id']}/dtmf-accept",
+            json={"Digits": "1", "actor_name": "Anita Devi", "actor_role": "Family"},
+        )
+        assert accepted.status_code == 200
+        assert accepted.json()["status"] == "Accepted"
+
+
+@pytest.mark.asyncio
+async def test_webhook_notifier_marks_real_delivery(monkeypatch):
+    from app.models import SimulatedNotification
+    from app.notifier import dispatch_notification
+
+    sent_payloads = []
+
+    class FakeResp:
+        def raise_for_status(self):
+            return None
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return None
+
+        async def post(self, url, **kwargs):
+            sent_payloads.append((url, kwargs.get("json")))
+            return FakeResp()
+
+    monkeypatch.setattr(settings, "notification_webhook_url", "https://notify.example.com/hook")
+    monkeypatch.setattr(httpx, "AsyncClient", FakeClient)
+
+    notif = SimulatedNotification(
+        level=1,
+        target_role="Family",
+        target_name="Suman",
+        target_phone="+919831144556",
+        channel="Voice Call + SMS",
+        message="Help needed",
+        timestamp="2026-12-16T00:00:00Z",
+        simulated=True,
+    )
+    result = await dispatch_notification(notif, "alt-test")
+    assert result.simulated is False
+    assert len(sent_payloads) == 1
+    assert sent_payloads[0][0] == "https://notify.example.com/hook"
+
+
 if __name__ == "__main__":
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8011"
 
