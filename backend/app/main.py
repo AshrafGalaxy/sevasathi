@@ -15,7 +15,6 @@ from fastapi.staticfiles import StaticFiles
 from app.auth import require_auth
 from app.config import settings
 from app.events import broadcaster
-from app.ratelimit import rate_limit_guard
 from app.models import (
     AlertActionRequest,
     AlertCreateRequest,
@@ -27,6 +26,7 @@ from app.models import (
     MedicineItem,
     PendantRegisterRequest,
 )
+from app.ratelimit import rate_limit_guard
 from app.service import (
     accept_alert,
     background_watcher_loop,

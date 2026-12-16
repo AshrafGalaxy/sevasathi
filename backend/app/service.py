@@ -16,8 +16,8 @@ from app.models import (
     PendantEventRecord,
     SimulatedNotification,
 )
-from app.pendant_adapter import normalize_pendant_payload
 from app.notifier import dispatch_notification
+from app.pendant_adapter import normalize_pendant_payload
 from app.storage import now_iso, now_utc, store
 
 logger = logging.getLogger("sevasathi")

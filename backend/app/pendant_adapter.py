@@ -9,10 +9,9 @@ hardware team's schema changes only require updating `normalize_pendant_payload`
 import hashlib
 import json
 import time
-from typing import Any, Literal, Optional
+from typing import Any, Optional
 
 from app.models import NormalizedPendantEvent, PendantEventType
-
 
 EVENT_TYPE_ALIASES: dict[str, PendantEventType] = {
     "fall": "fall",

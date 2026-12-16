@@ -1,6 +1,6 @@
 from typing import Any, Literal, Optional
-from pydantic import BaseModel, Field
 
+from pydantic import BaseModel, Field
 
 AlertStatus = Literal["Created", "Notified", "Accepted", "Resolved", "Cancelled"]
 AlertTrigger = Literal["help_button", "fall_detected", "pendant_sos", "not_well_checkin"]
