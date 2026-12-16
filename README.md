@@ -14,6 +14,7 @@ A working elderly-care and fall-alert prototype built with **React + TypeScript*
 | **Technical Requirements (TRD)** | Full-stack & API developers | [docs/TRD.md](docs/TRD.md) |
 | **Hardware Integration Guide** | ESP32, Arduino & third-party devices | [docs/HARDWARE_INTEGRATION.md](docs/HARDWARE_INTEGRATION.md) |
 | **System Architecture** | All teams (visual flow & role map) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
+| **State Machines** | Alert, medicine & pendant lifecycles | [docs/STATE_MACHINES.md](docs/STATE_MACHINES.md) |
 | **Security Policy** | Deployment, hardware, and data safety | [SECURITY.md](SECURITY.md) |
 | **Contributor Guide** | Developers opening PRs | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | **Agent & Git Rules** | AI agents & automation | [AGENTS.md](AGENTS.md) |
