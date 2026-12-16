@@ -47,7 +47,7 @@ async def lifespan(_: FastAPI):
             pass
 
 
-app = FastAPI(title="SevaSathi Demo API", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="SevaSathi API", version="1.0.0", lifespan=lifespan)
 
 _cors_origins = settings.cors_origin_list
 app.add_middleware(
