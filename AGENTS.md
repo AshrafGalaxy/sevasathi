@@ -42,7 +42,7 @@ Never commit directly to `main`. Always follow this flow:
   - Use `ui:` for UI/CSS/layout changes.
   - Lowercase imperative summary, no trailing period.
 - **Keep commits small and separate**: Make one focused commit per logical change. Never stack or bundle unrelated changes into a single commit.
-- **Maximum 50 characters** on the commit subject line (enforced by `.githooks/commit-msg` and CI).
+- **Maximum 50 characters** on the commit subject line (enforced by `.githooks/commit-msg`).
 - Good examples (all <= 50 chars):
   - `feat: add initial SevaSathi demo prototype`
   - `fix: resolve backend bugs and add pytest suite`
