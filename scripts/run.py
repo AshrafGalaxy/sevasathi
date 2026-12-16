@@ -142,6 +142,11 @@ def run_tests() -> int:
     if rc != 0:
         return rc
 
+    print("Running frontend lint...", flush=True)
+    rc = subprocess.call([npm_cmd, "run", "lint"], cwd=str(FRONTEND_DIR))
+    if rc != 0:
+        return rc
+
     print("Running frontend tests...", flush=True)
     rc = subprocess.call([npm_cmd, "test"], cwd=str(FRONTEND_DIR))
     if rc != 0:
