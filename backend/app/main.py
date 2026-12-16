@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
@@ -175,12 +175,13 @@ async def post_simulate_fall():
 async def post_pendant_event(
     payload: dict[str, Any],
     x_device_key: Optional[str] = Header(default=None, alias="X-Device-Key"),
+    device_key: Optional[str] = Query(default=None),
 ):
     """
     Single endpoint for the hardware pendant (fall + heartbeat + sos).
-    Protected by X-Device-Key header (or `device_key` fallback in JSON body).
+    Protected by X-Device-Key header, query param, or `device_key` in JSON body.
     """
-    provided_key = x_device_key or str(payload.get("device_key") or "")
+    provided_key = x_device_key or device_key or str(payload.get("device_key") or "")
     if provided_key != settings.pendant_device_key:
         raise HTTPException(status_code=401, detail="Invalid or missing device key")
 

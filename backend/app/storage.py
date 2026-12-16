@@ -429,14 +429,44 @@ class DemoStore:
 
     async def get_pendant(self) -> PendantDevice:
         if self.mode == "supabase":
-            rows = await self._sb_get("pendant_devices", {"device_id": "eq.SS-PND-001"})
+            rows = await self._sb_get(
+                "pendant_devices",
+                {"elder_id": "eq.elder-1", "order": "last_seen_at.desc.nullslast", "limit": "1"},
+            )
             if not rows:
                 return default_pendant()
             return self._row_to_pendant(rows[0])
 
         with self._conn() as conn:
-            row = conn.execute("select * from pendant_devices where device_id = 'SS-PND-001'").fetchone()
+            row = conn.execute(
+                """
+                select * from pendant_devices
+                where elder_id = 'elder-1'
+                order by coalesce(last_seen_at, '') desc, device_id asc
+                limit 1
+                """
+            ).fetchone()
             return self._row_to_pendant(dict(row)) if row else default_pendant()
+
+    async def get_pendant_by_id(self, device_id: str) -> Optional[PendantDevice]:
+        if self.mode == "supabase":
+            rows = await self._sb_get("pendant_devices", {"device_id": f"eq.{device_id}"})
+            return self._row_to_pendant(rows[0]) if rows else None
+
+        with self._conn() as conn:
+            row = conn.execute(
+                "select * from pendant_devices where device_id = ?", (device_id,)
+            ).fetchone()
+            return self._row_to_pendant(dict(row)) if row else None
+
+    async def list_pendants(self) -> list[PendantDevice]:
+        if self.mode == "supabase":
+            rows = await self._sb_get("pendant_devices", {"elder_id": "eq.elder-1"})
+            return [self._row_to_pendant(r) for r in rows]
+
+        with self._conn() as conn:
+            rows = conn.execute("select * from pendant_devices where elder_id = 'elder-1'").fetchall()
+            return [self._row_to_pendant(dict(r)) for r in rows]
 
     async def list_pendant_events(self) -> list[PendantEventRecord]:
         if self.mode == "supabase":

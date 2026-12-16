@@ -284,11 +284,15 @@ async def process_pendant_payload(raw_payload: dict[str, Any]) -> dict[str, Any]
     )
     await store.insert_pendant_event(event_record)
 
-    existing_device = await store.get_pendant()
+    existing_device = await store.get_pendant_by_id(normalized.device_id)
     # Battery voltage is shown ONLY if the pendant sends it.
     # If this message omits battery_voltage, preserve whatever was sent earlier only if not reset,
     # or update when present. If never sent, stays None.
-    battery_v = normalized.battery_voltage if normalized.battery_voltage is not None else existing_device.battery_voltage
+    battery_v = (
+        normalized.battery_voltage
+        if normalized.battery_voltage is not None
+        else (existing_device.battery_voltage if existing_device else None)
+    )
 
     msg_label = f"{normalized.event_type}{' (TEST)' if normalized.is_test else ''}"
     updated_device = PendantDevice(
@@ -352,14 +356,14 @@ async def background_watcher_loop() -> None:
                             await store.update_alert(alert)
                             changed = True
 
-            # 2. Pendant offline timeout
-            pendant = await store.get_pendant()
-            if pendant.is_online and pendant.last_seen_at:
-                last_seen = _parse_iso(pendant.last_seen_at)
-                if last_seen and (now - last_seen).total_seconds() >= settings.pendant_offline_seconds:
-                    pendant.is_online = False
-                    await store.upsert_pendant(pendant)
-                    changed = True
+            # 2. Pendant offline timeout (all registered devices)
+            for pendant in await store.list_pendants():
+                if pendant.is_online and pendant.last_seen_at:
+                    last_seen = _parse_iso(pendant.last_seen_at)
+                    if last_seen and (now - last_seen).total_seconds() >= settings.pendant_offline_seconds:
+                        pendant.is_online = False
+                        await store.upsert_pendant(pendant)
+                        changed = True
 
             # 3. Scheduled & snoozed medicine reminders
             medicines = await store.list_medicines()
