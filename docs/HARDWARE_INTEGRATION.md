@@ -15,12 +15,15 @@ Any microcontroller or IoT device (ESP32, ESP32-C3, ESP32-S3, Arduino with Wi-Fi
 
 ---
 
-## 2. Single Universal Endpoint
+## 2. Universal Endpoints
 
-- **URL:** `POST http://<backend-host>:8000/api/pendant/event`
+- **Ingest Event:** `POST http://<backend-host>:8000/api/pendant/event`
+- **Register Device:** `POST http://<backend-host>:8000/api/pendant/register` (`{"device_id": "ESP32-BED-01"}`)
+- **List Devices:** `GET http://<backend-host>:8000/api/pendant/devices`
 - **Content-Type:** `application/json`
 - **Authentication:** Send `PENDANT_DEVICE_KEY` in **either**:
   - HTTP Header: `X-Device-Key: <your-key>`
+  - Query parameter: `?device_key=<your-key>`
   - Or inside the JSON body: `"device_key": "<your-key>"` *(useful for minimal Arduino HTTP clients)*
 
 ---
@@ -41,6 +44,9 @@ Any microcontroller or IoT device (ESP32, ESP32-C3, ESP32-S3, Arduino with Wi-Fi
 - **Fall Alert:** `fall`, `fall_detected`, `fall_alert`, `freefall`
 - **SOS Button:** `sos`, `button`, `help`, `panic`
 - **Heartbeat (Online Ping):** `heartbeat`, `hb`, `ping`, `keepalive`, `status`
+- **Pill Box Opened:** `pill_opened`, `pill`, `medicine_taken`, `reed_open` *(auto-marks due medicine as taken)*
+- **Low Battery / Power Cut:** `low_battery`, `battery_low`, `power_cut`
+- **Daytime Inactivity (PIR):** `inactivity`, `no_motion`, `pir_idle` *(logs a sensor check-in)*
 
 ---
 
