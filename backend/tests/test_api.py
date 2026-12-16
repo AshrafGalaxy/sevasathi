@@ -316,6 +316,36 @@ async def test_webhook_notifier_marks_real_delivery(monkeypatch):
     assert sent_payloads[0][0] == "https://notify.example.com/hook"
 
 
+@pytest.mark.asyncio
+async def test_plain_text_ino_ntfy_payloads():
+    await store.ensure_seeded()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=10.0) as client:
+        # Heartbeat from ESP32-C3 INO (ntfy-style plain text + Title header)
+        hb = await client.post(
+            "/api/pendant/event",
+            params={"device_key": settings.pendant_device_key},
+            headers={"Title": "Heartbeat"},
+            content="Bed-12 OK. Battery 4.00 V",
+        )
+        assert hb.status_code == 200
+        assert hb.json()["device_id"] == "Bed-12"
+        assert hb.json()["event_type"] == "heartbeat"
+        assert hb.json()["battery_voltage"] == 4.0
+
+        # Fall alert from ESP32-C3 INO
+        fall = await client.post(
+            "/api/pendant/event",
+            params={"device_key": settings.pendant_device_key},
+            headers={"Title": "Fall detected"},
+            content="Bed-12 fall detected! Battery 3.85 V",
+        )
+        assert fall.status_code == 200
+        assert fall.json()["device_id"] == "Bed-12"
+        assert fall.json()["event_type"] == "fall"
+        assert fall.json()["alert_id"] is not None
+
+
 if __name__ == "__main__":
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8011"
 
