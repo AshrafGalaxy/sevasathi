@@ -17,6 +17,7 @@ from app.models import (
     CheckinCreateRequest,
     DemoStateResponse,
     MedicineActionRequest,
+    PendantRegisterRequest,
 )
 from app.service import (
     accept_alert,
@@ -175,6 +176,41 @@ async def post_simulate_fall():
         }
     )
     return result
+
+
+@app.get("/api/pendant/devices")
+async def list_pendant_devices():
+    return await store.list_pendants()
+
+
+@app.post("/api/pendant/register")
+async def register_pendant_device(
+    body: PendantRegisterRequest,
+    x_device_key: Optional[str] = Header(default=None, alias="X-Device-Key"),
+    device_key: Optional[str] = Query(default=None),
+):
+    provided_key = x_device_key or device_key or ""
+    if provided_key != settings.pendant_device_key:
+        raise HTTPException(status_code=401, detail="Invalid or missing device key")
+
+    from app.models import PendantDevice
+    from app.storage import now_iso
+
+    existing = await store.get_pendant_by_id(body.device_id.strip())
+    device = existing or PendantDevice(
+        device_id=body.device_id.strip(),
+        elder_id=body.elder_id,
+        is_online=True,
+        last_seen_at=now_iso(),
+        last_message_type="registered",
+        last_message_at=now_iso(),
+    )
+    if existing:
+        device.is_online = True
+        device.last_seen_at = now_iso()
+    saved = await store.upsert_pendant(device)
+    await broadcast_state("pendant_updated")
+    return saved
 
 
 @app.post("/api/pendant/event")

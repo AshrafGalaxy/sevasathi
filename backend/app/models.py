@@ -137,6 +137,11 @@ class NormalizedPendantEvent(BaseModel):
     raw_payload: dict[str, Any]
 
 
+class PendantRegisterRequest(BaseModel):
+    device_id: str = Field(min_length=2, max_length=64)
+    elder_id: str = "elder-1"
+
+
 class DemoStateResponse(BaseModel):
     backend_mode: Literal["supabase", "sqlite_demo"]
     demo_mode: bool = True
