@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   BellRing,
@@ -75,12 +75,7 @@ export function ElderPage({ state, onExitRole }: Props) {
     );
   }, [state.medicines]);
 
-  // Clear sendFailed if an active alert actually exists from backend sync
-  useEffect(() => {
-    if (activeAlert) {
-      setSendFailed(false);
-    }
-  }, [activeAlert]);
+  const showSendFailed = sendFailed && !activeAlert;
 
   // Speak medicine reminder automatically when a medicine becomes due
   useEffect(() => {
@@ -108,34 +103,36 @@ export function ElderPage({ state, onExitRole }: Props) {
     }
   }, [activeAlert, started, lang, t]);
 
+  const submitHelpAlert = useCallback(
+    async (trigger: "help_button" | "not_well_checkin") => {
+      setSendingAlert(true);
+      setSendFailed(false);
+      try {
+        await createAlert(trigger, false);
+        if (started) playAlertSentTone();
+      } catch {
+        setSendFailed(true);
+      } finally {
+        setSendingAlert(false);
+      }
+    },
+    [started]
+  );
+
   // 5-second HELP countdown timer
   useEffect(() => {
     if (countdown === null) return;
-    if (countdown <= 0) {
-      setCountdown(null);
-      void submitHelpAlert("help_button");
-      return;
-    }
     playCountdownBeep();
     const timer = window.setTimeout(() => {
-      setCountdown((prev) => (prev !== null ? prev - 1 : null));
+      if (countdown <= 1) {
+        setCountdown(null);
+        void submitHelpAlert("help_button");
+      } else {
+        setCountdown((prev) => (prev !== null ? prev - 1 : null));
+      }
     }, 1000);
     return () => window.clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [countdown]);
-
-  async function submitHelpAlert(trigger: "help_button" | "not_well_checkin") {
-    setSendingAlert(true);
-    setSendFailed(false);
-    try {
-      await createAlert(trigger, false);
-      if (started) playAlertSentTone();
-    } catch {
-      setSendFailed(true);
-    } finally {
-      setSendingAlert(false);
-    }
-  }
+  }, [countdown, submitHelpAlert]);
 
   function handleStart() {
     unlockAudio();
@@ -344,7 +341,7 @@ export function ElderPage({ state, onExitRole }: Props) {
         </div>
 
         {/* Status Message Banner: "Help is coming" (ONLY after Accepted), "Sent", or "Not sent, please call family" */}
-        {sendFailed && (
+        {showSendFailed && (
           <div className="bg-rose-100 border-4 border-rose-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
             <div>
               <div className="text-3xl font-black text-rose-950">{t.statusNotSent}</div>
@@ -361,7 +358,7 @@ export function ElderPage({ state, onExitRole }: Props) {
           </div>
         )}
 
-        {!sendFailed && activeAlert && activeAlert.status === "Accepted" && (
+        {!showSendFailed && activeAlert && activeAlert.status === "Accepted" && (
           <div className="bg-emerald-700 text-white border-4 border-emerald-950 rounded-3xl p-6 shadow-lg flex items-center gap-4">
             <CheckCircle2 className="w-14 h-14 shrink-0" />
             <div>
@@ -373,7 +370,7 @@ export function ElderPage({ state, onExitRole }: Props) {
           </div>
         )}
 
-        {!sendFailed && activeAlert && (activeAlert.status === "Created" || activeAlert.status === "Notified") && (
+        {!showSendFailed && activeAlert && (activeAlert.status === "Created" || activeAlert.status === "Notified") && (
           <div className="bg-blue-800 text-white border-4 border-blue-950 rounded-3xl p-6 shadow-lg flex items-center gap-4">
             <BellRing className="w-12 h-12 shrink-0 animate-pulse" />
             <div>
