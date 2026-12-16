@@ -4,9 +4,38 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
+    branches: ["*"]
 
 jobs:
+  commit-check:
+    name: Commit Message Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check commit subjects <= 50 chars
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            RANGE="${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }}"
+          elif [ "${{ github.event.before }}" != "0000000000000000000000000000000000000000" ] && git cat-file -e "${{ github.event.before }}^{commit}" 2>/dev/null; then
+            RANGE="${{ github.event.before }}..${{ github.sha }}"
+          else
+            RANGE="origin/main..${{ github.sha }}"
+          fi
+          echo "Checking commits in range: $RANGE"
+          while IFS= read -r line; do
+            [ -z "$line" ] && continue
+            hash=${line%% *}
+            subject=${line#* }
+            len=${#subject}
+            echo "$hash ($len chars): $subject"
+            if [ "$len" -gt 50 ]; then
+              echo "ERROR: Commit $hash exceeds 50 chars ($len)."
+              exit 1
+            fi
+          done < <(git log --format="%H %s" "$RANGE")
+
   frontend:
     name: Frontend Build & Typecheck
     runs-on: ubuntu-latest
@@ -24,7 +53,7 @@ jobs:
       - run: npm run build
 
   backend:
-    name: Backend Checks
+    name: Backend Tests & Script Check
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -35,4 +64,5 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r requirements-dev.txt
+      - run: python -m py_compile ../scripts/run.py
       - run: PYTHONPATH=. pytest -v
