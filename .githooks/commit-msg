@@ -1,0 +1,20 @@
+#!/bin/sh
+# Enforce generalized, simple commit subject lines of at most 50 characters.
+
+MSG_FILE="$1"
+SUBJECT=$(grep -v '^#' "$MSG_FILE" | head -n 1 | tr -d '\r')
+
+if [ -z "$SUBJECT" ]; then
+  echo "ERROR: Commit message cannot be empty."
+  exit 1
+fi
+
+LEN=${#SUBJECT}
+if [ "$LEN" -gt 50 ]; then
+  echo "ERROR: Commit message is $LEN characters (max 50)."
+  echo "Keep it generalized, simple, and understandable."
+  echo "Subject: $SUBJECT"
+  exit 1
+fi
+
+exit 0
