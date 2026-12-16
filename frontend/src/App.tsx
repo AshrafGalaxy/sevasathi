@@ -4,6 +4,7 @@ import { ChooseRoleScreen } from "./components/ChooseRoleScreen";
 import { DoctorDashboard } from "./components/DoctorDashboard";
 import { ElderPage } from "./components/ElderPage";
 import { FamilyDashboard } from "./components/FamilyDashboard";
+import { FontSwitcher } from "./components/FontSwitcher";
 import type { DemoStateResponse, Role } from "./types";
 
 function readInitialRole(): Role {
@@ -75,11 +76,14 @@ export function App() {
 
   if (role === "choose") {
     return (
-      <ChooseRoleScreen
-        onSelectRole={selectRole}
-        backendMode={state?.backend_mode}
-        connected={connected}
-      />
+      <>
+        <ChooseRoleScreen
+          onSelectRole={selectRole}
+          backendMode={state?.backend_mode}
+          connected={connected}
+        />
+        <FontSwitcher />
+      </>
     );
   }
 
@@ -109,12 +113,27 @@ export function App() {
   }
 
   if (role === "elder") {
-    return <ElderPage state={state} onExitRole={() => selectRole("choose")} />;
+    return (
+      <>
+        <ElderPage state={state} onExitRole={() => selectRole("choose")} />
+        <FontSwitcher />
+      </>
+    );
   }
 
   if (role === "family") {
-    return <FamilyDashboard state={state} connected={connected} onSwitchRole={selectRole} />;
+    return (
+      <>
+        <FamilyDashboard state={state} connected={connected} onSwitchRole={selectRole} />
+        <FontSwitcher />
+      </>
+    );
   }
 
-  return <DoctorDashboard state={state} connected={connected} onSwitchRole={selectRole} />;
+  return (
+    <>
+      <DoctorDashboard state={state} connected={connected} onSwitchRole={selectRole} />
+      <FontSwitcher />
+    </>
+  );
 }

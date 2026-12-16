@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
+:root {
+  --app-font: "Plus Jakarta Sans", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
 body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--app-font);
   margin: 0;
+  -webkit-font-smoothing: antialiased;
 }
