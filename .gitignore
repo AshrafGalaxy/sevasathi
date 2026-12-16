@@ -24,3 +24,7 @@ frontend/playwright-report/
 # OS / Editor
 .DS_Store
 Thumbs.db
+
+# Private / Local Docs
+prototype.pdf
+docs/PROTOTYPE_SPEC.md

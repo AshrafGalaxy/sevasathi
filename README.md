@@ -12,7 +12,6 @@ A working elderly-care and fall-alert prototype built with **React + TypeScript*
 | --- | --- | --- |
 | **Product Requirements (PRD)** | Product, clinical reviewers, stakeholders | [docs/PRD.md](docs/PRD.md) |
 | **Technical Requirements (TRD)** | Full-stack & API developers | [docs/TRD.md](docs/TRD.md) |
-| **Prototype Design Spec** | Hardware BOM, fall logic & pilot context | [docs/PROTOTYPE_SPEC.md](docs/PROTOTYPE_SPEC.md) |
 | **Hardware Integration Guide** | ESP32, Arduino & third-party devices | [docs/HARDWARE_INTEGRATION.md](docs/HARDWARE_INTEGRATION.md) |
 | **System Architecture** | All teams (visual flow & role map) | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | **Security Policy** | Deployment, hardware, and data safety | [SECURITY.md](SECURITY.md) |
