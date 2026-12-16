@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Activity, BatteryCharging, ChevronDown, ChevronUp, Cpu, Radio, Wifi, WifiOff } from "lucide-react";
+import { Activity, BatteryCharging, ChevronDown, ChevronUp, Radio, Wifi, WifiOff } from "lucide-react";
 import { simulatePendantFall } from "../api";
 import type { PendantDevice, PendantEventRecord } from "../types";
 
@@ -39,8 +39,12 @@ export function PendantPanel({ pendant, events, offlineSeconds }: Props) {
     <section className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
       <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-indigo-50/50 to-white">
         <div className="flex items-center gap-3">
-          <div className="relative w-10 h-10 rounded-xl bg-indigo-100 text-indigo-700 flex items-center justify-center">
-            <Cpu className="w-5 h-5" />
+          <div className="relative w-11 h-11 rounded-xl border border-indigo-100 bg-indigo-50 flex items-center justify-center shrink-0">
+            <img
+              src="/assets/pendant-device.svg"
+              alt="Wearable Pendant"
+              className="w-9 h-9 rounded-lg object-contain"
+            />
             <span
               className={`absolute -top-1 -right-1 w-3 h-3 rounded-full border-2 border-white ${
                 pendant.is_online ? "bg-emerald-500 animate-pulse" : "bg-slate-400"

@@ -12,6 +12,11 @@ export function ChooseRoleScreen({ onSelectRole, backendMode, connected }: Props
     <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-6">
       <div className="w-full max-w-4xl">
         <div className="text-center mb-10">
+          <img
+            src="/assets/logo.svg"
+            alt="SevaSathi"
+            className="w-14 h-14 mx-auto mb-4 rounded-2xl shadow-sm"
+          />
           <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-teal-50 border border-teal-200 text-teal-800 text-sm font-semibold mb-4">
             <HeartPulse className="w-4 h-4" />
             <span>SevaSathi Prototype Demo</span>

@@ -152,13 +152,11 @@ export function FamilyDashboard({ state, connected, onSwitchRole }: Props) {
           <section className="lg:col-span-4 bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col justify-between gap-4">
             <div className="space-y-4">
               <div className="flex items-center gap-3.5">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-blue-600 to-indigo-600 text-white font-black text-xl flex items-center justify-center shadow-xs shrink-0">
-                  {elder.name
-                    .split(" ")
-                    .map((n) => n[0])
-                    .join("")
-                    .slice(0, 2)}
-                </div>
+                <img
+                  src="/assets/elder-avatar.svg"
+                  alt={elder.name}
+                  className="w-14 h-14 rounded-2xl border border-slate-200 shadow-xs shrink-0 object-cover"
+                />
                 <div>
                   <h2 className="text-lg font-black text-slate-900">
                     {elder.name}, {elder.age}

@@ -170,13 +170,11 @@ export function DoctorDashboard({ state, connected, onSwitchRole }: Props) {
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-teal-600 text-white font-black text-lg flex items-center justify-center shrink-0">
-                {elder.name
-                  .split(" ")
-                  .map((n) => n[0])
-                  .join("")
-                  .slice(0, 2)}
-              </div>
+              <img
+                src="/assets/elder-avatar.svg"
+                alt={elder.name}
+                className="w-12 h-12 rounded-2xl border border-slate-200 shrink-0 object-cover"
+              />
               <div>
                 <div className="text-base font-black text-slate-900">
                   {elder.name} • {elder.age} yrs
