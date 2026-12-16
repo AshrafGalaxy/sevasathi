@@ -9,8 +9,8 @@ from typing import Any, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
-from fastapi.staticfiles import StaticFiles
 
 from app.auth import require_auth
 from app.config import settings
@@ -63,6 +63,8 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="SevaSathi API", version="1.0.0", lifespan=lifespan)
+
+app.add_middleware(GZipMiddleware, minimum_size=500)
 
 _cors_origins = settings.cors_origin_list
 app.add_middleware(
@@ -347,7 +349,17 @@ async def post_pendant_event(
 _FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
 if (_FRONTEND_DIST / "index.html").is_file():
     if (_FRONTEND_DIST / "assets").is_dir():
-        app.mount("/assets", StaticFiles(directory=str(_FRONTEND_DIST / "assets")), name="assets")
+        _ASSETS_DIR = (_FRONTEND_DIST / "assets").resolve()
+
+        @app.get("/assets/{asset_path:path}")
+        async def serve_immutable_asset(asset_path: str):
+            target = (_ASSETS_DIR / asset_path).resolve()
+            if _ASSETS_DIR not in target.parents or not target.is_file():
+                raise HTTPException(status_code=404, detail="Not found")
+            return FileResponse(
+                str(target),
+                headers={"Cache-Control": "public, max-age=31536000, immutable"},
+            )
 
     @app.get("/{full_path:path}")
     async def serve_spa(full_path: str):
@@ -356,4 +368,7 @@ if (_FRONTEND_DIST / "index.html").is_file():
         candidate = _FRONTEND_DIST / full_path
         if full_path and candidate.is_file():
             return FileResponse(str(candidate))
-        return FileResponse(str(_FRONTEND_DIST / "index.html"))
+        return FileResponse(
+            str(_FRONTEND_DIST / "index.html"),
+            headers={"Cache-Control": "no-cache"},
+        )

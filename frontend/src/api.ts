@@ -26,19 +26,10 @@ export function subscribeToState(
   onState: (state: DemoStateResponse, eventName: string) => void,
   onConnectionChange?: (connected: boolean) => void
 ): () => void {
-  const source = new EventSource(apiUrl("/api/events/stream"));
-
-  const handleEvent = (eventName: string) => (ev: MessageEvent<string>) => {
-    try {
-      const parsed = JSON.parse(ev.data) as DemoStateResponse;
-      onState(parsed, eventName);
-    } catch {
-      // Ignore malformed frames
-    }
-  };
-
-  source.onopen = () => onConnectionChange?.(true);
-  source.onerror = () => onConnectionChange?.(false);
+  let closed = false;
+  let source: EventSource | null = null;
+  let retryTimer: number | null = null;
+  let backoffMs = 1000;
 
   const events = [
     "state_updated",
@@ -50,12 +41,47 @@ export function subscribeToState(
     "pendant_updated",
     "demo_reset",
   ];
-  for (const name of events) {
-    source.addEventListener(name, handleEvent(name) as EventListener);
-  }
+
+  const handleEvent = (eventName: string) => (ev: MessageEvent<string>) => {
+    try {
+      const parsed = JSON.parse(ev.data) as DemoStateResponse;
+      onState(parsed, eventName);
+    } catch {
+      // Ignore malformed frames
+    }
+  };
+
+  const connect = () => {
+    if (closed) return;
+    source = new EventSource(apiUrl("/api/events/stream"));
+
+    source.onopen = () => {
+      backoffMs = 1000;
+      onConnectionChange?.(true);
+    };
+
+    source.onerror = () => {
+      onConnectionChange?.(false);
+      if (closed) return;
+      if (source?.readyState === EventSource.CLOSED) {
+        source.close();
+        const delay = backoffMs;
+        backoffMs = Math.min(backoffMs * 2, 15000);
+        retryTimer = window.setTimeout(connect, delay);
+      }
+    };
+
+    for (const name of events) {
+      source.addEventListener(name, handleEvent(name) as EventListener);
+    }
+  };
+
+  connect();
 
   return () => {
-    source.close();
+    closed = true;
+    if (retryTimer !== null) window.clearTimeout(retryTimer);
+    source?.close();
   };
 }
 
