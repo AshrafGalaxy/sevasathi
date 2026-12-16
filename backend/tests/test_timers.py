@@ -51,5 +51,29 @@ async def test_escalation_and_offline_timers():
         settings.pendant_offline_seconds = orig_off
 
 
+async def test_medicine_auto_missed_timeout():
+    await store.reset_demo_data()
+    meds = await store.list_medicines()
+    med = meds[0]
+    med.status = "due"
+    med.due_at = (now_utc() - timedelta(minutes=90)).isoformat()
+    await store.update_medicine(med)
+
+    watcher = asyncio.create_task(background_watcher_loop())
+    try:
+        await asyncio.sleep(1.3)
+        updated = await store.get_medicine(med.id)
+        assert updated is not None
+        assert updated.status == "missed"
+        assert updated.reported_by == "auto-timeout"
+        assert updated.due_at is None
+    finally:
+        watcher.cancel()
+        try:
+            await watcher
+        except asyncio.CancelledError:
+            pass
+
+
 if __name__ == "__main__":
     asyncio.run(test_escalation_and_offline_timers())

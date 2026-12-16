@@ -156,6 +156,40 @@ async def test_demo_mode_gate(monkeypatch):
         assert (await client.post("/api/pendant/simulate-fall")).status_code == 403
 
 
+@pytest.mark.asyncio
+async def test_alert_state_machine_guards():
+    await store.ensure_seeded()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=10.0) as client:
+        # Cancelled alert cannot be accepted or resolved
+        created = (await client.post("/api/alerts", json={"trigger_type": "help_button"})).json()
+        cid = created["id"]
+        assert (await client.post(f"/api/alerts/{cid}/cancel")).json()["status"] == "Cancelled"
+        assert (
+            await client.post(
+                f"/api/alerts/{cid}/accept",
+                json={"actor_name": "Suman", "actor_role": "Family"},
+            )
+        ).json()["status"] == "Cancelled"
+        assert (
+            await client.post(
+                f"/api/alerts/{cid}/resolve",
+                json={"actor_name": "Suman", "actor_role": "Family"},
+            )
+        ).json()["status"] == "Cancelled"
+
+        # Accepted alert cannot be cancelled
+        created2 = (await client.post("/api/alerts", json={"trigger_type": "help_button"})).json()
+        aid = created2["id"]
+        assert (
+            await client.post(
+                f"/api/alerts/{aid}/accept",
+                json={"actor_name": "Suman", "actor_role": "Family"},
+            )
+        ).json()["status"] == "Accepted"
+        assert (await client.post(f"/api/alerts/{aid}/cancel")).json()["status"] == "Accepted"
+
+
 if __name__ == "__main__":
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8011"
 
