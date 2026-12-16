@@ -24,6 +24,7 @@ jobs:
             RANGE="origin/main..${{ github.sha }}"
           fi
           echo "Checking commits in range: $RANGE"
+          PATTERN='^(feat|fix|ui|docs|test|ci|chore|refactor|build|perf): [a-z0-9].*[^.]$'
           while IFS= read -r line; do
             [ -z "$line" ] && continue
             hash=${line%% *}
@@ -32,6 +33,10 @@ jobs:
             echo "$hash ($len chars): $subject"
             if [ "$len" -gt 50 ]; then
               echo "ERROR: Commit $hash exceeds 50 chars ($len)."
+              exit 1
+            fi
+            if ! printf '%s' "$subject" | grep -Eq "$PATTERN"; then
+              echo "ERROR: Commit $hash does not match Conventional Commits."
               exit 1
             fi
           done < <(git log --format="%H %s" "$RANGE")
