@@ -17,6 +17,7 @@ from app.models import (
     SimulatedNotification,
 )
 from app.pendant_adapter import normalize_pendant_payload
+from app.notifier import dispatch_notification
 from app.storage import now_iso, now_utc, store
 
 logger = logging.getLogger("sevasathi")
@@ -116,7 +117,10 @@ async def _notify_level_one_shortly(alert_id: str) -> None:
     if not alert or alert.status != "Created":
         return
     elder = await store.get_elder()
-    notif = _build_notification(1, elder, alert.trigger_type, alert.is_test)
+    notif = await dispatch_notification(
+        _build_notification(1, elder, alert.trigger_type, alert.is_test),
+        alert.id,
+    )
     alert.status = "Notified"
     alert.escalation_level = 1
     alert.next_escalation_at = (now_utc() + timedelta(seconds=settings.escalation_step_seconds)).isoformat()
@@ -352,9 +356,11 @@ async def background_watcher_loop() -> None:
                             elder = await store.get_elder()
                         if alert.escalation_level < 3:
                             alert.escalation_level += 1
-                            alert.notifications.append(
-                                _build_notification(alert.escalation_level, elder, alert.trigger_type, alert.is_test)
+                            notif = await dispatch_notification(
+                                _build_notification(alert.escalation_level, elder, alert.trigger_type, alert.is_test),
+                                alert.id,
                             )
+                            alert.notifications.append(notif)
                             if alert.escalation_level < 3:
                                 alert.next_escalation_at = (
                                     now + timedelta(seconds=settings.escalation_step_seconds)

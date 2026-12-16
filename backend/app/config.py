@@ -12,6 +12,11 @@ class Settings(BaseSettings):
     demo_mode: bool = True
     default_timezone: str = "Asia/Kolkata"
 
+    notification_webhook_url: str = ""
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    twilio_from_number: str = ""
+
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     sqlite_path: str = "sevasathi_demo.db"
 

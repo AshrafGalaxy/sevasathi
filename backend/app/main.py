@@ -135,6 +135,20 @@ async def post_cancel_alert(alert_id: str):
     return alert
 
 
+@app.post("/api/alerts/{alert_id}/dtmf-accept")
+async def post_dtmf_accept(alert_id: str, payload: dict[str, Any]):
+    """Telephony webhook for DTMF 'press 1 to accept' callbacks."""
+    digits = str(payload.get("Digits") or payload.get("digits") or "")
+    if digits != "1":
+        return {"status": "ignored", "digits": digits}
+    actor_name = str(payload.get("actor_name") or "Phone Responder")
+    actor_role = str(payload.get("actor_role") or "Family")
+    alert = await accept_alert(alert_id, actor_name, actor_role)
+    if not alert:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    return alert
+
+
 @app.post("/api/checkins")
 async def create_checkin(body: CheckinCreateRequest):
     checkin = await store.insert_checkin(body.status, body.source, body.note)
