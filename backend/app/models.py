@@ -167,6 +167,7 @@ class NormalizedPendantEvent(BaseModel):
 class PendantRegisterRequest(BaseModel):
     device_id: str = Field(min_length=2, max_length=64)
     elder_id: str = "elder-1"
+    api_key: Optional[str] = Field(default=None, min_length=8, max_length=128)
 
 
 class DemoStateResponse(BaseModel):

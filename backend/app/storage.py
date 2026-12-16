@@ -241,7 +241,8 @@ class DemoStore:
                     last_message_type text,
                     last_message_at text,
                     last_payload_json text,
-                    battery_voltage real
+                    battery_voltage real,
+                    device_key_hash text
                 );
 
                 create table if not exists pendant_events (
@@ -259,6 +260,10 @@ class DemoStore:
             cols = {r[1] for r in conn.execute("pragma table_info(medicines)").fetchall()}
             if "due_at" not in cols:
                 conn.execute("alter table medicines add column due_at text")
+
+            p_cols = {r[1] for r in conn.execute("pragma table_info(pendant_devices)").fetchall()}
+            if "device_key_hash" not in p_cols:
+                conn.execute("alter table pendant_devices add column device_key_hash text")
 
             cur = conn.execute("select count(*) as cnt from elders")
             if cur.fetchone()["cnt"] == 0:
@@ -313,12 +318,13 @@ class DemoStore:
             )
         p = default_pendant()
         conn.execute(
-            "insert into pendant_devices values (?, ?, ?, ?, ?, ?, ?, ?)",
+            "insert into pendant_devices values (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (
                 p.device_id, p.elder_id, int(p.is_online), p.last_seen_at,
                 p.last_message_type, p.last_message_at,
                 json.dumps(p.last_payload) if p.last_payload is not None else None,
                 p.battery_voltage,
+                None,
             ),
         )
         conn.commit()
@@ -477,6 +483,29 @@ class DemoStore:
                 "select * from pendant_devices where device_id = ?", (device_id,)
             ).fetchone()
             return self._row_to_pendant(dict(row)) if row else None
+
+    async def get_device_key_hash(self, device_id: str) -> Optional[str]:
+        if self.mode == "supabase":
+            rows = await self._sb_get("pendant_devices", {"device_id": f"eq.{device_id}", "select": "device_key_hash"})
+            return rows[0].get("device_key_hash") if rows else None
+
+        with self._conn() as conn:
+            row = conn.execute(
+                "select device_key_hash from pendant_devices where device_id = ?", (device_id,)
+            ).fetchone()
+            return row["device_key_hash"] if row else None
+
+    async def set_device_key_hash(self, device_id: str, key_hash: str) -> None:
+        if self.mode == "supabase":
+            await self._sb_patch("pendant_devices", {"device_id": device_id}, {"device_key_hash": key_hash})
+            return
+
+        with self._conn() as conn:
+            conn.execute(
+                "update pendant_devices set device_key_hash = ? where device_id = ?",
+                (key_hash, device_id),
+            )
+            conn.commit()
 
     async def list_pendants(self) -> list[PendantDevice]:
         if self.mode == "supabase":

@@ -1,4 +1,6 @@
 import asyncio
+import hashlib
+import hmac
 import json
 import uuid
 from contextlib import asynccontextmanager
@@ -238,22 +240,36 @@ async def list_pendant_devices():
     return await store.list_pendants()
 
 
+async def _verify_device_key(device_id: Optional[str], provided_key: str) -> bool:
+    if not provided_key:
+        return False
+    if hmac.compare_digest(provided_key, settings.pendant_device_key):
+        return True
+    if device_id:
+        stored_hash = await store.get_device_key_hash(device_id)
+        if stored_hash:
+            candidate_hash = hashlib.sha256(provided_key.encode("utf-8")).hexdigest()
+            return hmac.compare_digest(candidate_hash, stored_hash)
+    return False
+
+
 @app.post("/api/pendant/register")
 async def register_pendant_device(
     body: PendantRegisterRequest,
     x_device_key: Optional[str] = Header(default=None, alias="X-Device-Key"),
     device_key: Optional[str] = Query(default=None),
 ):
+    device_id = body.device_id.strip()
     provided_key = x_device_key or device_key or ""
-    if provided_key != settings.pendant_device_key:
+    if not await _verify_device_key(device_id, provided_key):
         raise HTTPException(status_code=401, detail="Invalid or missing device key")
 
     from app.models import PendantDevice
     from app.storage import now_iso
 
-    existing = await store.get_pendant_by_id(body.device_id.strip())
+    existing = await store.get_pendant_by_id(device_id)
     device = existing or PendantDevice(
-        device_id=body.device_id.strip(),
+        device_id=device_id,
         elder_id=body.elder_id,
         is_online=True,
         last_seen_at=now_iso(),
@@ -264,6 +280,9 @@ async def register_pendant_device(
         device.is_online = True
         device.last_seen_at = now_iso()
     saved = await store.upsert_pendant(device)
+    if body.api_key:
+        key_hash = hashlib.sha256(body.api_key.encode("utf-8")).hexdigest()
+        await store.set_device_key_hash(device_id, key_hash)
     await broadcast_state("pendant_updated")
     return saved
 
@@ -278,8 +297,11 @@ async def post_pendant_event(
     Single endpoint for the hardware pendant (fall + heartbeat + sos).
     Protected by X-Device-Key header, query param, or `device_key` in JSON body.
     """
+    raw_device_id = str(
+        payload.get("device_id") or payload.get("deviceId") or payload.get("dev_id") or payload.get("id") or ""
+    ).strip() or None
     provided_key = x_device_key or device_key or str(payload.get("device_key") or "")
-    if provided_key != settings.pendant_device_key:
+    if not await _verify_device_key(raw_device_id, provided_key):
         raise HTTPException(status_code=401, detail="Invalid or missing device key")
 
     try:

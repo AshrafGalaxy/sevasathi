@@ -73,7 +73,8 @@ create table if not exists pendant_devices (
   last_message_type text,
   last_message_at text,
   last_payload_json text,
-  battery_voltage double precision
+  battery_voltage double precision,
+  device_key_hash text
 );
 
 create table if not exists pendant_events (
@@ -86,3 +87,21 @@ create table if not exists pendant_events (
   raw_payload_json text not null,
   created_at text not null
 );
+
+create index if not exists idx_alerts_elder_created on alerts(elder_id, created_at desc);
+create index if not exists idx_checkins_elder_created on checkins(elder_id, created_at desc);
+create index if not exists idx_pendant_events_device_created on pendant_events(device_id, created_at desc);
+
+alter table elders enable row level security;
+alter table medicines enable row level security;
+alter table checkins enable row level security;
+alter table alerts enable row level security;
+alter table pendant_devices enable row level security;
+alter table pendant_events enable row level security;
+
+create policy "authenticated_read_elders" on elders for select to authenticated using (true);
+create policy "authenticated_read_medicines" on medicines for select to authenticated using (true);
+create policy "authenticated_read_checkins" on checkins for select to authenticated using (true);
+create policy "authenticated_read_alerts" on alerts for select to authenticated using (true);
+create policy "authenticated_read_pendant_devices" on pendant_devices for select to authenticated using (true);
+create policy "authenticated_read_pendant_events" on pendant_events for select to authenticated using (true);
