@@ -1,0 +1,196 @@
+import asyncio
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any, Optional
+
+from fastapi import FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+
+from app.config import settings
+from app.events import broadcaster
+from app.models import (
+    AlertActionRequest,
+    AlertCreateRequest,
+    CheckinCreateRequest,
+    DemoStateResponse,
+    MedicineActionRequest,
+)
+from app.service import (
+    accept_alert,
+    background_watcher_loop,
+    broadcast_state,
+    build_state,
+    handle_medicine_action,
+    process_pendant_payload,
+    resolve_alert,
+    trigger_alert,
+    trigger_medicine_reminder_now,
+)
+from app.storage import store
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await store.ensure_seeded()
+    task = asyncio.create_task(background_watcher_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+
+app = FastAPI(title="SevaSathi Demo API", version="0.1.0", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/api/health")
+async def health() -> dict[str, str]:
+    return {"status": "ok", "mode": store.mode}
+
+
+@app.get("/api/state", response_model=DemoStateResponse)
+async def get_state() -> DemoStateResponse:
+    return await build_state()
+
+
+@app.get("/api/events/stream")
+async def events_stream(request: Request) -> StreamingResponse:
+    queue = broadcaster.subscribe()
+
+    async def generator():
+        try:
+            # Send initial state snapshot on connect
+            state = await build_state()
+            import json
+            yield f"event: state_updated\ndata: {json.dumps(state.model_dump())}\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    msg = await asyncio.wait_for(queue.get(), timeout=15.0)
+                    yield msg
+                except asyncio.TimeoutError:
+                    yield ": keepalive\n\n"
+        finally:
+            broadcaster.unsubscribe(queue)
+
+    return StreamingResponse(
+        generator(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@app.post("/api/alerts")
+async def create_alert(body: AlertCreateRequest):
+    alert = await trigger_alert(body.trigger_type, is_test=body.is_test)
+    return alert
+
+
+@app.post("/api/alerts/{alert_id}/accept")
+async def post_accept_alert(alert_id: str, body: AlertActionRequest):
+    alert = await accept_alert(alert_id, body.actor_name, body.actor_role)
+    if not alert:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    return alert
+
+
+@app.post("/api/alerts/{alert_id}/resolve")
+async def post_resolve_alert(alert_id: str, body: AlertActionRequest):
+    alert = await resolve_alert(alert_id, body.actor_name, body.actor_role)
+    if not alert:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    return alert
+
+
+@app.post("/api/checkins")
+async def create_checkin(body: CheckinCreateRequest):
+    checkin = await store.insert_checkin(body.status, body.source, body.note)
+    await broadcast_state("checkin_created")
+    return checkin
+
+
+@app.post("/api/medicines/{med_id}/action")
+async def post_medicine_action(med_id: str, body: MedicineActionRequest):
+    med = await handle_medicine_action(med_id, body.action, body.snooze_minutes)
+    if not med:
+        raise HTTPException(status_code=404, detail="Medicine not found")
+    return med
+
+
+@app.post("/api/demo/trigger-medicine-reminder")
+async def post_trigger_medicine_reminder():
+    med = await trigger_medicine_reminder_now()
+    return {"status": "triggered", "medicine": med}
+
+
+@app.post("/api/demo/reset")
+async def post_demo_reset():
+    await store.reset_demo_data()
+    await broadcast_state("demo_reset")
+    return {"status": "reset"}
+
+
+@app.post("/api/pendant/simulate-fall")
+async def post_simulate_fall():
+    result = await process_pendant_payload(
+        {
+            "device_id": "SS-PND-001",
+            "event_type": "fall",
+            "is_test": True,
+            "source": "dashboard_simulate_button",
+        }
+    )
+    return result
+
+
+@app.post("/api/pendant/event")
+async def post_pendant_event(
+    payload: dict[str, Any],
+    x_device_key: Optional[str] = Header(default=None, alias="X-Device-Key"),
+):
+    """
+    Single endpoint for the hardware pendant (fall + heartbeat + sos).
+    Protected by X-Device-Key header (or `device_key` fallback in JSON body).
+    """
+    provided_key = x_device_key or str(payload.get("device_key") or "")
+    if provided_key != settings.pendant_device_key:
+        raise HTTPException(status_code=401, detail="Invalid or missing device key")
+
+    try:
+        return await process_pendant_payload(payload)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+# Optional single-service production static serving (when `frontend/dist` is built)
+_FRONTEND_DIST = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+if (_FRONTEND_DIST / "index.html").is_file():
+    if (_FRONTEND_DIST / "assets").is_dir():
+        app.mount("/assets", StaticFiles(directory=str(_FRONTEND_DIST / "assets")), name="assets")
+
+    @app.get("/{full_path:path}")
+    async def serve_spa(full_path: str):
+        if full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = _FRONTEND_DIST / full_path
+        if full_path and candidate.is_file():
+            return FileResponse(str(candidate))
+        return FileResponse(str(_FRONTEND_DIST / "index.html"))

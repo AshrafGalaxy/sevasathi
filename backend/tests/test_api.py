@@ -1,0 +1,115 @@
+import asyncio
+import sys
+import httpx
+
+from app.config import settings
+
+
+async def run_api_checks(base_url: str) -> None:
+    async with httpx.AsyncClient(base_url=base_url, timeout=10.0) as client:
+        # 0. Health & Reset demo data
+        r = await client.get("/api/health")
+        assert r.status_code == 200, r.text
+
+        r = await client.post("/api/demo/reset")
+        assert r.status_code == 200, r.text
+
+        state = (await client.get("/api/state")).json()
+        assert state["elder"]["name"] == "Kamala Devi"
+        assert state["pendant"]["battery_voltage"] is None
+        assert state["pendant"]["is_online"] is False
+
+        # 1. Check-in
+        r = await client.post("/api/checkins", json={"status": "well", "source": "i_am_fine_button"})
+        assert r.status_code == 200
+        assert r.json()["status"] == "well"
+
+        # 2. Trigger medicine reminder & report taken (user-reported with timestamp)
+        r = await client.post("/api/demo/trigger-medicine-reminder")
+        assert r.status_code == 200
+        med = r.json()["medicine"]
+        assert med["status"] == "due"
+
+        r = await client.post(f"/api/medicines/{med['id']}/action", json={"action": "taken"})
+        assert r.status_code == 200
+        taken_med = r.json()
+        assert taken_med["status"] == "taken"
+        assert taken_med["reported_by"] == "user-reported"
+        assert taken_med["taken_at"] is not None
+
+        # 3. Create alert -> Created -> Notified -> Accept (does NOT resolve) -> Resolve
+        r = await client.post("/api/alerts", json={"trigger_type": "help_button"})
+        assert r.status_code == 200
+        alert_id = r.json()["id"]
+        assert r.json()["status"] == "Created"
+
+        await asyncio.sleep(0.6)
+        state = (await client.get("/api/state")).json()
+        alert = next(a for a in state["alerts"] if a["id"] == alert_id)
+        assert alert["status"] == "Notified"
+        assert alert["escalation_level"] == 1
+        assert alert["notifications"][0]["simulated"] is True
+
+        # Accept alert (must NOT resolve it)
+        r = await client.post(
+            f"/api/alerts/{alert_id}/accept",
+            json={"actor_name": "Suman Chatterjee", "actor_role": "Family"},
+        )
+        assert r.status_code == 200
+        assert r.json()["status"] == "Accepted"
+        assert r.json()["accepted_by_name"] == "Suman Chatterjee"
+        assert r.json()["resolved_at"] is None
+
+        # Resolve alert
+        r = await client.post(
+            f"/api/alerts/{alert_id}/resolve",
+            json={"actor_name": "Suman Chatterjee", "actor_role": "Family"},
+        )
+        assert r.status_code == 200
+        assert r.json()["status"] == "Resolved"
+
+        # 4. Pendant endpoint security, duplicate suppression, battery optionality, TEST fall
+        r = await client.post("/api/pendant/event", json={"device_id": "SS-PND-001", "event_type": "heartbeat"})
+        assert r.status_code == 401
+
+        r = await client.post(
+            "/api/pendant/event",
+            headers={"X-Device-Key": settings.pendant_device_key},
+            json={"device_id": "SS-PND-001", "event_type": "heartbeat", "event_id": "hb-100"},
+        )
+        assert r.status_code == 200
+        assert r.json()["status"] == "accepted"
+        assert r.json()["battery_voltage"] is None
+
+        # Duplicate event_id ignored
+        r = await client.post(
+            "/api/pendant/event",
+            headers={"X-Device-Key": settings.pendant_device_key},
+            json={"device_id": "SS-PND-001", "event_type": "heartbeat", "event_id": "hb-100"},
+        )
+        assert r.status_code == 200
+        assert r.json()["status"] == "ignored_duplicate"
+
+        # Heartbeat WITH battery_mv (3850 -> 3.85V)
+        r = await client.post(
+            "/api/pendant/event",
+            headers={"X-Device-Key": settings.pendant_device_key},
+            json={"device_id": "SS-PND-001", "event_type": "heartbeat", "event_id": "hb-101", "battery_mv": 3850},
+        )
+        assert r.status_code == 200
+        assert r.json()["battery_voltage"] == 3.85
+
+        # Simulate fall (TEST)
+        r = await client.post("/api/pendant/simulate-fall")
+        assert r.status_code == 200
+        assert r.json()["is_test"] is True
+        assert r.json()["alert_id"] is not None
+
+        # Cleanup back to clean state
+        await client.post("/api/demo/reset")
+        print("ALL API INTEGRATION ASSERTIONS PASSED")
+
+
+if __name__ == "__main__":
+    url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8011"
+    asyncio.run(run_api_checks(url))
