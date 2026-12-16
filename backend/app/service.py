@@ -324,6 +324,16 @@ async def process_pendant_payload(raw_payload: dict[str, Any]) -> dict[str, Any]
             "No daytime movement detected by sensor",
         )
         await broadcast_state("checkin_created")
+    elif normalized.event_type == "alarm_cancelled":
+        alerts = await store.list_alerts()
+        latest_active = next(
+            (a for a in alerts if a.status in ("Created", "Notified") and a.trigger_type in ("fall_detected", "pendant_sos")),
+            None,
+        )
+        if latest_active:
+            await cancel_alert(latest_active.id)
+        else:
+            await broadcast_state("pendant_updated")
     else:
         await broadcast_state("pendant_updated")
 

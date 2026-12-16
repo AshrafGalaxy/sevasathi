@@ -130,7 +130,15 @@ class AlertActionRequest(BaseModel):
     actor_role: Literal["Family", "Care Partner", "Doctor"]
 
 
-PendantEventType = Literal["fall", "heartbeat", "sos", "pill_opened", "low_battery", "inactivity"]
+PendantEventType = Literal[
+    "fall",
+    "heartbeat",
+    "sos",
+    "pill_opened",
+    "low_battery",
+    "inactivity",
+    "alarm_cancelled",
+]
 
 
 class PendantDevice(BaseModel):

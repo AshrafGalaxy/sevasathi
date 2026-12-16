@@ -38,6 +38,9 @@ EVENT_TYPE_ALIASES: dict[str, PendantEventType] = {
     "inactivity": "inactivity",
     "no_motion": "inactivity",
     "pir_idle": "inactivity",
+    "alarm_cancelled": "alarm_cancelled",
+    "cancelled": "alarm_cancelled",
+    "cancel": "alarm_cancelled",
 }
 
 
@@ -139,12 +142,18 @@ def normalize_pendant_payload(payload: dict[str, Any]) -> NormalizedPendantEvent
     )
 
 
-def parse_text_pendant_payload(body_text: str, title: Optional[str] = None) -> dict[str, Any]:
+def parse_text_pendant_payload(
+    body_text: str,
+    title: Optional[str] = None,
+    event_id: Optional[str] = None,
+) -> dict[str, Any]:
     """Convert plain-text / ntfy-style HTTP payloads (e.g., from Arduino/ESP32) into a dict."""
     combined = f"{title or ''} {body_text}".strip()
     lower = combined.lower()
 
-    if "sos" in lower or "panic" in lower:
+    if "cancel" in lower:
+        event_type = "alarm_cancelled"
+    elif "sos" in lower or "panic" in lower:
         event_type = "sos"
     elif "fall" in lower:
         event_type = "fall"
@@ -168,6 +177,8 @@ def parse_text_pendant_payload(body_text: str, title: Optional[str] = None) -> d
     }
     if title:
         payload["title"] = title
+    if event_id:
+        payload["event_id"] = event_id
     if batt_match:
         payload["battery_v"] = float(batt_match.group(1))
     return payload
