@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: sevasathi
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE
+        value: "false"
+      - key: AUTH_REQUIRED
+        value: "true"
+      - key: DEFAULT_TIMEZONE
+        value: "Asia/Kolkata"
+      - key: PENDANT_OFFLINE_SECONDS
+        value: "45"
+      - key: ESCALATION_STEP_SECONDS
+        value: "30"
+      - key: MEDICINE_MISSED_MINUTES
+        value: "60"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "60"
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: PENDANT_DEVICE_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        value: "*"
