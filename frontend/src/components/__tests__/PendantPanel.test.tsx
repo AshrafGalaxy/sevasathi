@@ -51,4 +51,18 @@ describe("PendantPanel", () => {
     expect(screen.getAllByText("3.85 V").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText("TEST")).toBeInTheDocument();
   });
+
+  it("hides simulate fall and raw payload toggle when demoMode is false", () => {
+    render(
+      <PendantPanel
+        pendant={{ ...basePendant, last_payload: { event_type: "heartbeat" } }}
+        events={[]}
+        offlineSeconds={45}
+        demoMode={false}
+      />
+    );
+
+    expect(screen.queryByText(/Simulate Fall/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/View last payload/)).not.toBeInTheDocument();
+  });
 });
