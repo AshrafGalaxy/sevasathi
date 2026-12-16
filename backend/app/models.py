@@ -103,6 +103,9 @@ class AlertActionRequest(BaseModel):
     actor_role: Literal["Family", "Care Partner", "Doctor"]
 
 
+PendantEventType = Literal["fall", "heartbeat", "sos", "pill_opened", "low_battery", "inactivity"]
+
+
 class PendantDevice(BaseModel):
     device_id: str
     elder_id: str
@@ -118,7 +121,7 @@ class PendantEventRecord(BaseModel):
     id: str
     device_id: str
     dedup_key: str
-    event_type: Literal["fall", "heartbeat", "sos"]
+    event_type: PendantEventType
     is_test: bool = False
     battery_voltage: Optional[float] = None
     raw_payload: dict[str, Any] = Field(default_factory=dict)
@@ -127,7 +130,7 @@ class PendantEventRecord(BaseModel):
 
 class NormalizedPendantEvent(BaseModel):
     device_id: str
-    event_type: Literal["fall", "heartbeat", "sos"]
+    event_type: PendantEventType
     dedup_key: str
     is_test: bool = False
     battery_voltage: Optional[float] = None

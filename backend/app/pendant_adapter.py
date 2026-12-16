@@ -11,10 +11,10 @@ import json
 import time
 from typing import Any, Literal, Optional
 
-from app.models import NormalizedPendantEvent
+from app.models import NormalizedPendantEvent, PendantEventType
 
 
-EVENT_TYPE_ALIASES: dict[str, Literal["fall", "heartbeat", "sos"]] = {
+EVENT_TYPE_ALIASES: dict[str, PendantEventType] = {
     "fall": "fall",
     "fall_detected": "fall",
     "fall_alert": "fall",
@@ -28,6 +28,16 @@ EVENT_TYPE_ALIASES: dict[str, Literal["fall", "heartbeat", "sos"]] = {
     "button": "sos",
     "help": "sos",
     "panic": "sos",
+    "pill_opened": "pill_opened",
+    "pill": "pill_opened",
+    "medicine_taken": "pill_opened",
+    "reed_open": "pill_opened",
+    "low_battery": "low_battery",
+    "battery_low": "low_battery",
+    "power_cut": "low_battery",
+    "inactivity": "inactivity",
+    "no_motion": "inactivity",
+    "pir_idle": "inactivity",
 }
 
 

@@ -302,6 +302,24 @@ async def process_pendant_payload(raw_payload: dict[str, Any]) -> dict[str, Any]
         created_alert = await trigger_alert("fall_detected", is_test=normalized.is_test)
     elif normalized.event_type == "sos":
         created_alert = await trigger_alert("pendant_sos", is_test=normalized.is_test)
+    elif normalized.event_type == "pill_opened":
+        medicines = await store.list_medicines()
+        due_med = next((m for m in medicines if m.status == "due"), None)
+        if due_med:
+            due_med.status = "taken"
+            due_med.reported_by = "pillbox-sensor"
+            due_med.taken_at = now
+            due_med.snoozed_until = None
+            due_med.due_at = None
+            await store.update_medicine(due_med)
+        await broadcast_state("medicine_updated")
+    elif normalized.event_type == "inactivity":
+        await store.insert_checkin(
+            "not_well",
+            "checkin_card",
+            "No daytime movement detected by sensor",
+        )
+        await broadcast_state("checkin_created")
     else:
         await broadcast_state("pendant_updated")
 
