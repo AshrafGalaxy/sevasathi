@@ -22,7 +22,8 @@ Never commit directly to `main`. Always follow this flow:
 1. **Sync `main`**:
    `git checkout main` -> `git pull origin main`
 2. **Create a scoped branch**:
-   `git checkout -b <type>/<short-slug>` (e.g. `feat/pytest-suite`, `fix/cors-wildcard`, `chore/repo-config`)
+   Use a simple, short one-word or two-word branch name (e.g. `backend`, `frontend`, `tests`, `e2e`, `fixes`).
+   `git checkout -b <short-name>`
 3. **Implement & verify locally**:
    - Run backend checks/tests from `backend/` using `backend/.venv`.
    - Run frontend typecheck/build (`npm run build`) and tests from `frontend/`.

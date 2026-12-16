@@ -19,6 +19,7 @@ from app.pendant_adapter import normalize_pendant_payload
 from app.storage import now_iso, now_utc, store
 
 logger = logging.getLogger("sevasathi")
+_pending_tasks: set[asyncio.Task[Any]] = set()
 
 TRIGGER_LABELS: dict[str, str] = {
     "help_button": "Bedside HELP button pressed",
@@ -136,7 +137,9 @@ async def trigger_alert(trigger_type: AlertTrigger, is_test: bool = False) -> Al
     )
     await store.insert_alert(alert)
     await broadcast_state("alert_created")
-    asyncio.create_task(_notify_level_one_shortly(alert.id))
+    task = asyncio.create_task(_notify_level_one_shortly(alert.id))
+    _pending_tasks.add(task)
+    task.add_done_callback(_pending_tasks.discard)
     return alert
 
 
@@ -171,6 +174,20 @@ async def accept_alert(alert_id: str, actor_name: str, actor_role: str) -> Optio
     return alert
 
 
+async def cancel_alert(alert_id: str) -> Optional[AlertRecord]:
+    alert = await store.get_alert(alert_id)
+    if not alert:
+        return None
+    if alert.status in ("Resolved", "Cancelled"):
+        return alert
+
+    alert.status = "Cancelled"
+    alert.next_escalation_at = None
+    await store.update_alert(alert)
+    await broadcast_state("alert_updated")
+    return alert
+
+
 async def resolve_alert(alert_id: str, actor_name: str, actor_role: str) -> Optional[AlertRecord]:
     alert = await store.get_alert(alert_id)
     if not alert:
@@ -182,6 +199,20 @@ async def resolve_alert(alert_id: str, actor_name: str, actor_role: str) -> Opti
     alert.resolved_by_name = actor_name
     alert.resolved_by_role = actor_role
     alert.resolved_at = now_iso()
+    alert.next_escalation_at = None
+    await store.update_alert(alert)
+    await broadcast_state("alert_updated")
+    return alert
+
+
+async def cancel_alert(alert_id: str) -> Optional[AlertRecord]:
+    alert = await store.get_alert(alert_id)
+    if not alert:
+        return None
+    if alert.status in ("Resolved", "Cancelled"):
+        return alert
+
+    alert.status = "Cancelled"
     alert.next_escalation_at = None
     await store.update_alert(alert)
     await broadcast_state("alert_updated")

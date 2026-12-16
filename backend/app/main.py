@@ -1,4 +1,5 @@
 import asyncio
+import json
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
@@ -22,6 +23,7 @@ from app.service import (
     background_watcher_loop,
     broadcast_state,
     build_state,
+    cancel_alert,
     handle_medicine_action,
     process_pendant_payload,
     resolve_alert,
@@ -47,10 +49,11 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="SevaSathi Demo API", version="0.1.0", lifespan=lifespan)
 
+_cors_origins = settings.cors_origin_list
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origin_list,
-    allow_credentials=True,
+    allow_origins=_cors_origins,
+    allow_credentials=_cors_origins != ["*"],
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -74,7 +77,6 @@ async def events_stream(request: Request) -> StreamingResponse:
         try:
             # Send initial state snapshot on connect
             state = await build_state()
-            import json
             yield f"event: state_updated\ndata: {json.dumps(state.model_dump())}\n\n"
             while True:
                 if await request.is_disconnected():
@@ -115,6 +117,14 @@ async def post_accept_alert(alert_id: str, body: AlertActionRequest):
 @app.post("/api/alerts/{alert_id}/resolve")
 async def post_resolve_alert(alert_id: str, body: AlertActionRequest):
     alert = await resolve_alert(alert_id, body.actor_name, body.actor_role)
+    if not alert:
+        raise HTTPException(status_code=404, detail="Alert not found")
+    return alert
+
+
+@app.post("/api/alerts/{alert_id}/cancel")
+async def post_cancel_alert(alert_id: str):
+    alert = await cancel_alert(alert_id)
     if not alert:
         raise HTTPException(status_code=404, detail="Alert not found")
     return alert

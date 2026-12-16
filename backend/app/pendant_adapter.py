@@ -61,6 +61,23 @@ def _parse_battery_voltage(payload: dict[str, Any]) -> Optional[float]:
     return None
 
 
+def _parse_bool(value: Any) -> bool:
+    """Parse booleans safely, treating 'false', '0', 'no', 'off' strings as False."""
+    if isinstance(value, bool):
+        return value
+    if value is None:
+        return False
+    if isinstance(value, (int, float)):
+        return value != 0
+    if isinstance(value, str):
+        normalized = value.strip().lower()
+        if normalized in ("", "false", "0", "no", "n", "off", "null", "none"):
+            return False
+        if normalized in ("true", "1", "yes", "y", "on"):
+            return True
+    return bool(value)
+
+
 def normalize_pendant_payload(payload: dict[str, Any]) -> NormalizedPendantEvent:
     device_id = str(
         _first_present(payload, ("device_id", "deviceId", "dev_id", "id")) or "SS-PND-001"
@@ -74,7 +91,7 @@ def normalize_pendant_payload(payload: dict[str, Any]) -> NormalizedPendantEvent
         raise ValueError(f"Unsupported pendant event type '{raw_type}'. Expected one of: {supported}")
     event_type = EVENT_TYPE_ALIASES[raw_type]
 
-    is_test = bool(_first_present(payload, ("is_test", "test", "simulated")) or False)
+    is_test = _parse_bool(_first_present(payload, ("is_test", "test", "simulated")))
     battery_voltage = _parse_battery_voltage(payload)
 
     # Deduplication key:

@@ -6,6 +6,8 @@ frontend/.env
 
 # Python / Backend
 backend/.venv/
+.pytest_cache/
+**/.pytest_cache/
 **/__pycache__/
 *.py[cod]
 backend/*.db
