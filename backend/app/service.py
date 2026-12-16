@@ -149,9 +149,7 @@ async def accept_alert(alert_id: str, actor_name: str, actor_role: str) -> Optio
     alert = await store.get_alert(alert_id)
     if not alert:
         return None
-    if alert.status == "Resolved":
-        return alert
-    if alert.status == "Accepted":
+    if alert.status not in ("Created", "Notified"):
         return alert
 
     alert.status = "Accepted"
@@ -176,25 +174,11 @@ async def accept_alert(alert_id: str, actor_name: str, actor_role: str) -> Optio
     return alert
 
 
-async def cancel_alert(alert_id: str) -> Optional[AlertRecord]:
-    alert = await store.get_alert(alert_id)
-    if not alert:
-        return None
-    if alert.status in ("Resolved", "Cancelled"):
-        return alert
-
-    alert.status = "Cancelled"
-    alert.next_escalation_at = None
-    await store.update_alert(alert)
-    await broadcast_state("alert_updated")
-    return alert
-
-
 async def resolve_alert(alert_id: str, actor_name: str, actor_role: str) -> Optional[AlertRecord]:
     alert = await store.get_alert(alert_id)
     if not alert:
         return None
-    if alert.status == "Resolved":
+    if alert.status not in ("Created", "Notified", "Accepted"):
         return alert
 
     alert.status = "Resolved"
@@ -211,7 +195,7 @@ async def cancel_alert(alert_id: str) -> Optional[AlertRecord]:
     alert = await store.get_alert(alert_id)
     if not alert:
         return None
-    if alert.status in ("Resolved", "Cancelled"):
+    if alert.status not in ("Created", "Notified"):
         return alert
 
     alert.status = "Cancelled"
