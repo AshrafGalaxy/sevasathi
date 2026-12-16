@@ -92,7 +92,42 @@ export function ChooseRoleScreen({ onSelectRole, backendMode, connected }: Props
           </button>
         </div>
 
-        <div className="mt-8 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-amber-900">
+        <div className="mt-8 bg-white border border-slate-200 rounded-2xl p-4 sm:p-5 shadow-xs">
+          <div className="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">
+            How SevaSathi Works
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-rose-50/70 border border-rose-100">
+              <span className="w-6 h-6 rounded-full bg-rose-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                1
+              </span>
+              <div>
+                <div className="font-bold text-slate-900">Elder Signals</div>
+                <div className="text-xs text-slate-600">Tap HELP, I AM FINE, or wearable fall alert</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-blue-50/70 border border-blue-100">
+              <span className="w-6 h-6 rounded-full bg-blue-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                2
+              </span>
+              <div>
+                <div className="font-bold text-slate-900">Family Responds</div>
+                <div className="text-xs text-slate-600">Accepts alert; Elder sees &quot;Help is coming&quot;</div>
+              </div>
+            </div>
+            <div className="flex items-start gap-2.5 p-3 rounded-xl bg-teal-50/70 border border-teal-100">
+              <span className="w-6 h-6 rounded-full bg-teal-600 text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+                3
+              </span>
+              <div>
+                <div className="font-bold text-slate-900">Auto-Escalation</div>
+                <div className="text-xs text-slate-600">ASHA Care Partner &amp; Doctor alerted if missed</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-sm text-amber-900">
           <div className="flex items-center gap-2.5">
             <ShieldAlert className="w-5 h-5 text-amber-700 shrink-0" />
             <span>

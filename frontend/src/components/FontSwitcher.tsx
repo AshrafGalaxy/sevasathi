@@ -20,6 +20,12 @@ const FONT_OPTIONS = [
       '"Lexend", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif',
   },
   {
+    id: "roboto",
+    label: "Roboto",
+    stack:
+      '"Roboto", "Noto Sans Devanagari", "Noto Sans Bengali", system-ui, sans-serif',
+  },
+  {
     id: "system",
     label: "System",
     stack:
