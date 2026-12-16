@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from app.auth import require_auth
 from app.config import settings
 from app.events import broadcaster
+from app.ntfy_bridge import ntfy_listener_loop
 from app.models import (
     AlertActionRequest,
     AlertCreateRequest,
@@ -46,15 +47,19 @@ from app.storage import store
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await store.ensure_seeded()
-    task = asyncio.create_task(background_watcher_loop())
+    tasks = [asyncio.create_task(background_watcher_loop())]
+    if settings.ntfy_topic_url.strip():
+        tasks.append(asyncio.create_task(ntfy_listener_loop()))
     try:
         yield
     finally:
-        task.cancel()
-        try:
-            await task
-        except asyncio.CancelledError:
-            pass
+        for task in tasks:
+            task.cancel()
+        for task in tasks:
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(title="SevaSathi API", version="1.0.0", lifespan=lifespan)
