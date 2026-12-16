@@ -395,6 +395,28 @@ async def test_ntfy_bridge_and_alarm_cancel():
     assert alert.status == "Cancelled"
 
 
+@pytest.mark.asyncio
+async def test_sse_broadcaster_event_ids_and_replay():
+    from app.events import EventBroadcaster
+
+    eb = EventBroadcaster(history_size=5)
+    q = eb.subscribe()
+    try:
+        await eb.publish("alert_created", {"n": 1})
+        await eb.publish("alert_updated", {"n": 2})
+
+        msg1 = q.get_nowait()
+        msg2 = q.get_nowait()
+        assert msg1.startswith("id: 1\nevent: alert_created\n")
+        assert msg2.startswith("id: 2\nevent: alert_updated\n")
+
+        missed = eb.replay_since(1)
+        assert len(missed) == 1
+        assert "id: 2\n" in missed[0]
+    finally:
+        eb.unsubscribe(q)
+
+
 if __name__ == "__main__":
     url = sys.argv[1] if len(sys.argv) > 1 else "http://127.0.0.1:8011"
 
