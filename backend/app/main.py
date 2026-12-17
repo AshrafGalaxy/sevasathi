@@ -66,6 +66,15 @@ app = FastAPI(title="SevaSathi API", version="1.0.0", lifespan=lifespan)
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
 
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    return response
+
 _cors_origins = settings.cors_origin_list
 app.add_middleware(
     CORSMiddleware,
@@ -79,6 +88,15 @@ app.add_middleware(
 @app.get("/api/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "mode": store.mode}
+
+
+@app.get("/api/config")
+async def public_config() -> dict[str, Any]:
+    return {
+        "auth_required": settings.auth_required,
+        "demo_mode": settings.demo_mode,
+        "backend_mode": "supabase" if store.mode == "supabase" else "sqlite_demo",
+    }
 
 
 @app.get("/api/state", response_model=DemoStateResponse, dependencies=[Depends(require_auth)])
