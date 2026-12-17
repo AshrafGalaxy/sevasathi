@@ -6,7 +6,9 @@ import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import parse_qsl
 
+import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
@@ -46,7 +48,10 @@ from app.storage import store
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    await store.ensure_seeded()
+    try:
+        await store.ensure_seeded()
+    except httpx.HTTPError as exc:
+        store.fallback_to_sqlite(type(exc).__name__)
     tasks = [asyncio.create_task(background_watcher_loop())]
     if settings.ntfy_topic_url.strip():
         tasks.append(asyncio.create_task(ntfy_listener_loop()))
@@ -60,6 +65,7 @@ async def lifespan(_: FastAPI):
                 await task
             except asyncio.CancelledError:
                 pass
+        await store.close()
 
 
 app = FastAPI(title="SevaSathi API", version="1.0.0", lifespan=lifespan)
@@ -181,10 +187,24 @@ async def post_cancel_alert(alert_id: str):
 async def post_dtmf_accept(
     alert_id: str,
     request: Request,
-    payload: dict[str, Any],
     x_twilio_signature: Optional[str] = Header(default=None, alias="X-Twilio-Signature"),
 ):
-    """Telephony webhook for DTMF 'press 1 to accept' callbacks."""
+    """Telephony webhook for DTMF 'press 1 to accept' callbacks (JSON or Twilio form-encoded)."""
+    raw_body = await request.body()
+    content_type = (request.headers.get("content-type") or "").lower()
+    if "application/x-www-form-urlencoded" in content_type:
+        payload: dict[str, Any] = dict(parse_qsl(raw_body.decode("utf-8"), keep_blank_values=True))
+    elif raw_body:
+        try:
+            parsed = json.loads(raw_body.decode("utf-8"))
+        except json.JSONDecodeError as exc:
+            raise HTTPException(status_code=422, detail="Invalid JSON payload") from exc
+        if not isinstance(parsed, dict):
+            raise HTTPException(status_code=422, detail="Payload must be an object")
+        payload = parsed
+    else:
+        payload = {}
+
     if settings.twilio_auth_token.strip():
         ok = verify_twilio_signature(
             str(request.url),

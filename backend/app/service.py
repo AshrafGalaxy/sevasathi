@@ -5,6 +5,8 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+import httpx
+
 from app.config import settings
 from app.events import broadcaster
 from app.models import (
@@ -90,12 +92,14 @@ def _build_notification(level: int, elder: Any, trigger_type: str, is_test: bool
 
 
 async def build_state() -> DemoStateResponse:
-    elder = await store.get_elder()
-    medicines = await store.list_medicines()
-    checkins = await store.list_checkins()
-    alerts = await store.list_alerts()
-    pendant = await store.get_pendant()
-    pendant_events = await store.list_pendant_events()
+    elder, medicines, checkins, alerts, pendant, pendant_events = await asyncio.gather(
+        store.get_elder(),
+        store.list_medicines(),
+        store.list_checkins(),
+        store.list_alerts(),
+        store.get_pendant(),
+        store.list_pendant_events(),
+    )
 
     active_med = next((m.id for m in medicines if m.status == "due"), None)
 
@@ -358,6 +362,7 @@ async def process_pendant_payload(raw_payload: dict[str, Any]) -> dict[str, Any]
 
 async def background_watcher_loop() -> None:
     """Runs escalation timers, pendant offline timeouts, and snoozed medicine reminders."""
+    backoff_seconds = 1.0
     while True:
         try:
             now = now_utc()
@@ -432,6 +437,16 @@ async def background_watcher_loop() -> None:
                 await broadcast_state("medicine_reminder")
             elif changed:
                 await broadcast_state("state_updated")
+            backoff_seconds = 1.0
+        except httpx.HTTPError as exc:
+            backoff_seconds = min(30.0, max(2.0, backoff_seconds * 2.0))
+            logger.warning(
+                "Background watcher network error (%s); retrying in %.0fs",
+                type(exc).__name__,
+                backoff_seconds,
+            )
+            await asyncio.sleep(backoff_seconds)
+            continue
         except Exception as exc:
             logger.exception("Background watcher error: %s", exc)
 

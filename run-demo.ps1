@@ -26,7 +26,7 @@ Write-Host "  Press Ctrl+C to stop both servers." -ForegroundColor Yellow
 Write-Host ""
 
 $backendProc = Start-Process -FilePath $PythonExe `
-    -ArgumentList "-m", "uvicorn", "app.main:app", "--reload", "--host", "127.0.0.1", "--port", "8000" `
+    -ArgumentList "-m", "uvicorn", "app.main:app", "--reload", "--reload-dir", "app", "--host", "127.0.0.1", "--port", "8000" `
     -WorkingDirectory $BackendDir `
     -NoNewWindow `
     -PassThru
