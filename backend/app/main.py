@@ -12,7 +12,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, StreamingResponse
 
-from app.auth import require_auth
+from app.auth import require_auth, verify_twilio_signature
 from app.config import settings
 from app.events import broadcaster
 from app.models import (
@@ -178,8 +178,23 @@ async def post_cancel_alert(alert_id: str):
 
 
 @app.post("/api/alerts/{alert_id}/dtmf-accept")
-async def post_dtmf_accept(alert_id: str, payload: dict[str, Any]):
+async def post_dtmf_accept(
+    alert_id: str,
+    request: Request,
+    payload: dict[str, Any],
+    x_twilio_signature: Optional[str] = Header(default=None, alias="X-Twilio-Signature"),
+):
     """Telephony webhook for DTMF 'press 1 to accept' callbacks."""
+    if settings.twilio_auth_token.strip():
+        ok = verify_twilio_signature(
+            str(request.url),
+            payload,
+            x_twilio_signature or "",
+            settings.twilio_auth_token.strip(),
+        )
+        if not ok:
+            raise HTTPException(status_code=401, detail="Invalid Twilio signature")
+
     digits = str(payload.get("Digits") or payload.get("digits") or "")
     if digits != "1":
         return {"status": "ignored", "digits": digits}

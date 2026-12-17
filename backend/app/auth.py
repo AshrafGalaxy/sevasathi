@@ -64,3 +64,13 @@ def require_auth(
             raise HTTPException(status_code=401, detail=f"Invalid token: {exc}") from exc
 
     raise HTTPException(status_code=401, detail="Invalid authentication token")
+
+
+def verify_twilio_signature(url: str, params: dict[str, Any], signature: str, auth_token: str) -> bool:
+    """Verify Twilio X-Twilio-Signature (HMAC-SHA1 base64 of URL + sorted params)."""
+    if not signature or not auth_token:
+        return False
+    data = url + "".join(f"{k}{params[k]}" for k in sorted(params.keys()))
+    digest = hmac.new(auth_token.encode("utf-8"), data.encode("utf-8"), hashlib.sha1).digest()
+    expected = base64.b64encode(digest).decode("ascii")
+    return hmac.compare_digest(expected, signature.strip())
