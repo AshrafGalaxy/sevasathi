@@ -23,6 +23,9 @@ export default defineConfig({
       env: {
         NO_PROXY: "127.0.0.1,localhost",
         no_proxy: "127.0.0.1,localhost",
+        SUPABASE_URL: "",
+        SUPABASE_SERVICE_ROLE_KEY: "",
+        NTFY_TOPIC_URL: "",
       },
     },
     {
@@ -33,6 +36,9 @@ export default defineConfig({
       env: {
         NO_PROXY: "127.0.0.1,localhost",
         no_proxy: "127.0.0.1,localhost",
+        SUPABASE_URL: "",
+        SUPABASE_SERVICE_ROLE_KEY: "",
+        NTFY_TOPIC_URL: "",
       },
     },
   ],
