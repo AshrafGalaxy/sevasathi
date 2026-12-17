@@ -153,6 +153,8 @@ def parse_text_pendant_payload(
 
     if "cancel" in lower:
         event_type = "alarm_cancelled"
+    elif "online" in lower or "started" in lower or "heartbeat" in lower:
+        event_type = "heartbeat"
     elif "sos" in lower or "panic" in lower:
         event_type = "sos"
     elif "fall" in lower:
