@@ -61,9 +61,9 @@ export function FamilyDashboard({ state, connected, onSwitchRole }: Props) {
         onSwitchRole={onSwitchRole}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {/* Top Visual KPI Summary Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
           <div
             className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3.5 ${
               activeCount > 0

@@ -62,9 +62,9 @@ export function DoctorDashboard({ state, connected, onSwitchRole }: Props) {
         onSwitchRole={onSwitchRole}
       />
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <main className="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6">
         {/* Identity Switcher + KPI Strip */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 sm:gap-4">
           <div className="lg:col-span-5 bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs flex flex-col justify-between gap-3">
             <div className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-slate-400">
               <UserCheck className="w-4 h-4 text-teal-600" />
@@ -100,7 +100,7 @@ export function DoctorDashboard({ state, connected, onSwitchRole }: Props) {
             </div>
           </div>
 
-          <div className="lg:col-span-7 grid grid-cols-3 gap-4">
+          <div className="lg:col-span-7 grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             <div
               className={`rounded-2xl p-4 border shadow-xs flex items-center gap-3 ${
                 activeCount > 0 ? "bg-rose-600 text-white border-rose-700" : "bg-white border-slate-200/90"

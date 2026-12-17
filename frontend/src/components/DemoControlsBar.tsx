@@ -85,7 +85,7 @@ export function DemoControlsBar({
                 Enable Alerts
               </button>
             )}
-            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+            <div className="flex flex-wrap items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
             {(
               [
                 { id: "elder", label: "Elder Unit" },

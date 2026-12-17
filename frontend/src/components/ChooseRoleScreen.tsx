@@ -10,9 +10,9 @@ interface Props {
 
 export function ChooseRoleScreen({ onSelectRole, backendMode, demoMode = true, connected }: Props) {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-6">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-4xl">
-        <div className="text-center mb-10">
+        <div className="text-center mb-6 sm:mb-10">
           <img
             src="/assets/logo.svg"
             alt="SevaSathi"
