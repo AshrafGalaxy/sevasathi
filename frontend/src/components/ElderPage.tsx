@@ -11,6 +11,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { createAlert, createCheckin, performMedicineAction } from "../api";
+import { enqueueOfflineAction, flushOfflineQueue, readOfflineQueue } from "../offlineQueue";
 import {
   playAlertSentTone,
   playCountdownBeep,
@@ -42,12 +43,35 @@ export function ElderPage({ state, onExitRole }: Props) {
   const [checkinBanner, setCheckinBanner] = useState<string | null>(null);
   const [notWellPromptOpen, setNotWellPromptOpen] = useState(false);
   const [medToast, setMedToast] = useState<string | null>(null);
+  const [queuedCount, setQueuedCount] = useState(() => readOfflineQueue().length);
 
   const t = ELDER_TRANSLATIONS[lang];
 
   // Track spoken alert IDs and medicine reminder IDs so TTS triggers once per event
   const lastSpokenMedIdRef = useRef<string | null>(null);
   const lastSpokenAcceptedIdRef = useRef<string | null>(null);
+
+  // Flush queued offline actions automatically when connectivity returns
+  useEffect(() => {
+    const tryFlush = async () => {
+      const sent = await flushOfflineQueue();
+      setQueuedCount(readOfflineQueue().length);
+      if (sent > 0) {
+        setSendFailed(false);
+      }
+    };
+    void tryFlush();
+    window.addEventListener("online", tryFlush);
+    const timer = window.setInterval(() => {
+      if (readOfflineQueue().length > 0) {
+        void tryFlush();
+      }
+    }, 10000);
+    return () => {
+      window.removeEventListener("online", tryFlush);
+      window.clearInterval(timer);
+    };
+  }, []);
 
   // Live clock tick (every 1s)
   useEffect(() => {
@@ -111,6 +135,8 @@ export function ElderPage({ state, onExitRole }: Props) {
         await createAlert(trigger, false);
         if (started) playAlertSentTone();
       } catch {
+        enqueueOfflineAction({ kind: "alert", triggerType: trigger, isTest: false });
+        setQueuedCount(readOfflineQueue().length);
         setSendFailed(true);
       } finally {
         setSendingAlert(false);
@@ -163,6 +189,13 @@ export function ElderPage({ state, onExitRole }: Props) {
       setCheckinBanner(t.wellRecorded);
       window.setTimeout(() => setCheckinBanner(null), 5000);
     } catch {
+      enqueueOfflineAction({
+        kind: "checkin",
+        status: "well",
+        source,
+        note: "Elder confirmed well",
+      });
+      setQueuedCount(readOfflineQueue().length);
       setSendFailed(true);
     }
   }
@@ -183,6 +216,13 @@ export function ElderPage({ state, onExitRole }: Props) {
       setMedToast(action === "taken" ? t.medicineTakenSaved : t.medicineMissedSaved);
       window.setTimeout(() => setMedToast(null), 4000);
     } catch {
+      enqueueOfflineAction({
+        kind: "checkin",
+        status: "well",
+        source,
+        note: "Elder confirmed well",
+      });
+      setQueuedCount(readOfflineQueue().length);
       setSendFailed(true);
     }
   }
@@ -193,6 +233,13 @@ export function ElderPage({ state, onExitRole }: Props) {
       // 1-minute snooze for quick demo testing
       await performMedicineAction(dueMedicine.id, "snooze", 1);
     } catch {
+      enqueueOfflineAction({
+        kind: "checkin",
+        status: "well",
+        source,
+        note: "Elder confirmed well",
+      });
+      setQueuedCount(readOfflineQueue().length);
       setSendFailed(true);
     }
   }
@@ -344,7 +391,9 @@ export function ElderPage({ state, onExitRole }: Props) {
         {showSendFailed && (
           <div className="bg-rose-100 border-4 border-rose-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-md">
             <div>
-              <div className="text-3xl font-black text-rose-950">{t.statusNotSent}</div>
+              <div className="text-3xl font-black text-rose-950">
+                {t.statusNotSent}{queuedCount > 0 ? ` (${queuedCount} queued)` : ""}
+              </div>
               <div className="text-xl font-bold text-rose-900 mt-1">{t.statusNotSentSub}</div>
             </div>
             <a
