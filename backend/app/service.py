@@ -23,6 +23,14 @@ from app.storage import now_iso, now_utc, store
 logger = logging.getLogger("sevasathi")
 _pending_tasks: set[asyncio.Task[Any]] = set()
 
+
+def _on_background_task_done(task: asyncio.Task[Any]) -> None:
+    _pending_tasks.discard(task)
+    if not task.cancelled():
+        exc = task.exception()
+        if exc is not None:
+            logger.exception("Background alert notification task failed", exc_info=exc)
+
 TRIGGER_LABELS: dict[str, str] = {
     "help_button": "Bedside HELP button pressed",
     "fall_detected": "Fall detected by pendant",
@@ -145,7 +153,7 @@ async def trigger_alert(trigger_type: AlertTrigger, is_test: bool = False) -> Al
     await broadcast_state("alert_created")
     task = asyncio.create_task(_notify_level_one_shortly(alert.id))
     _pending_tasks.add(task)
-    task.add_done_callback(_pending_tasks.discard)
+    task.add_done_callback(_on_background_task_done)
     return alert
 
 
