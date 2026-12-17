@@ -181,6 +181,7 @@ export function ElderPage({ state, onExitRole }: Props) {
   }
 
   function handlePressHelp() {
+    if (countdown !== null || sendingAlert) return;
     setNotWellPromptOpen(false);
     setCountdown(5);
     if (started) {
