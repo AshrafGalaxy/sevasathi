@@ -216,13 +216,6 @@ export function ElderPage({ state, onExitRole }: Props) {
       setMedToast(action === "taken" ? t.medicineTakenSaved : t.medicineMissedSaved);
       window.setTimeout(() => setMedToast(null), 4000);
     } catch {
-      enqueueOfflineAction({
-        kind: "checkin",
-        status: "well",
-        source,
-        note: "Elder confirmed well",
-      });
-      setQueuedCount(readOfflineQueue().length);
       setSendFailed(true);
     }
   }
@@ -233,13 +226,6 @@ export function ElderPage({ state, onExitRole }: Props) {
       // 1-minute snooze for quick demo testing
       await performMedicineAction(dueMedicine.id, "snooze", 1);
     } catch {
-      enqueueOfflineAction({
-        kind: "checkin",
-        status: "well",
-        source,
-        note: "Elder confirmed well",
-      });
-      setQueuedCount(readOfflineQueue().length);
       setSendFailed(true);
     }
   }
