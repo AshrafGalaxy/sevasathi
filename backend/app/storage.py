@@ -1,4 +1,5 @@
 import json
+import logging
 import sqlite3
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -16,6 +17,8 @@ from app.models import (
     PendantEventRecord,
     SimulatedNotification,
 )
+
+logger = logging.getLogger("sevasathi")
 
 
 def now_utc() -> datetime:
@@ -155,8 +158,31 @@ class DemoStore:
     def __init__(self) -> None:
         self.mode: str = "supabase" if settings.use_supabase else "sqlite_demo"
         self.db_path = settings.sqlite_path
+        self._sb_client: Optional[httpx.AsyncClient] = None
+        self._seeded: bool = False
         if self.mode == "sqlite_demo":
             self._init_sqlite()
+
+    def _get_sb_client(self) -> httpx.AsyncClient:
+        if self._sb_client is None or self._sb_client.is_closed:
+            self._sb_client = httpx.AsyncClient(
+                timeout=httpx.Timeout(10.0, connect=5.0),
+                limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
+            )
+        return self._sb_client
+
+    async def close(self) -> None:
+        if self._sb_client is not None and not self._sb_client.is_closed:
+            await self._sb_client.aclose()
+            self._sb_client = None
+
+    def fallback_to_sqlite(self, reason: str) -> None:
+        if self.mode == "sqlite_demo":
+            return
+        logger.warning("Supabase unreachable (%s); falling back to local SQLite (%s).", reason, self.db_path)
+        self.mode = "sqlite_demo"
+        self._seeded = False
+        self._init_sqlite()
 
     # ------------------------------------------------------------------ #
     # SQLite setup & helpers
@@ -352,47 +378,48 @@ class DemoStore:
         return f"{base}/rest/v1/{table}"
 
     async def _sb_get(self, table: str, params: Optional[dict[str, str]] = None) -> list[dict[str, Any]]:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.get(self._sb_url(table), headers=self._sb_headers(), params=params or {})
-            resp.raise_for_status()
-            return resp.json()
+        client = self._get_sb_client()
+        resp = await client.get(self._sb_url(table), headers=self._sb_headers(), params=params or {})
+        resp.raise_for_status()
+        return resp.json()
 
     async def _sb_insert(self, table: str, row: dict[str, Any]) -> None:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.post(self._sb_url(table), headers=self._sb_headers(), json=row)
-            resp.raise_for_status()
+        client = self._get_sb_client()
+        resp = await client.post(self._sb_url(table), headers=self._sb_headers(), json=row)
+        resp.raise_for_status()
 
     async def _sb_patch(self, table: str, match: dict[str, str], patch: dict[str, Any]) -> None:
         params = {k: f"eq.{v}" for k, v in match.items()}
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.patch(self._sb_url(table), headers=self._sb_headers(), params=params, json=patch)
-            resp.raise_for_status()
+        client = self._get_sb_client()
+        resp = await client.patch(self._sb_url(table), headers=self._sb_headers(), params=params, json=patch)
+        resp.raise_for_status()
 
     async def _sb_delete_all(self, table: str, pk_col: str) -> None:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.delete(
-                self._sb_url(table),
-                headers=self._sb_headers("return=minimal"),
-                params={pk_col: "not.is.null"},
-            )
-            resp.raise_for_status()
+        client = self._get_sb_client()
+        resp = await client.delete(
+            self._sb_url(table),
+            headers=self._sb_headers("return=minimal"),
+            params={pk_col: "not.is.null"},
+        )
+        resp.raise_for_status()
 
     async def _sb_delete_one(self, table: str, match: dict[str, str]) -> None:
         params = {k: f"eq.{v}" for k, v in match.items()}
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            resp = await client.delete(
-                self._sb_url(table),
-                headers=self._sb_headers("return=minimal"),
-                params=params,
-            )
-            resp.raise_for_status()
+        client = self._get_sb_client()
+        resp = await client.delete(
+            self._sb_url(table),
+            headers=self._sb_headers("return=minimal"),
+            params=params,
+        )
+        resp.raise_for_status()
 
     async def ensure_seeded(self) -> None:
-        if self.mode != "supabase":
+        if self.mode != "supabase" or self._seeded:
             return
         rows = await self._sb_get("elders", {"limit": "1"})
         if not rows:
             await self.reset_demo_data()
+        self._seeded = True
 
     # ------------------------------------------------------------------ #
     # Read APIs
