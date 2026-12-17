@@ -14,6 +14,7 @@ import { useDashboardAlertNotifier } from "../notifications";
 import type { DemoStateResponse, Role } from "../types";
 import { AdherenceRing } from "./AdherenceRing";
 import { AlertsSection } from "./AlertsSection";
+import { CareTrendChart } from "./CareTrendChart";
 import { DemoControlsBar } from "./DemoControlsBar";
 
 interface Props {
@@ -157,6 +158,8 @@ export function DoctorDashboard({ state, connected, onSwitchRole }: Props) {
           actorRole={responderMode}
           escalationSeconds={state.escalation_step_seconds}
         />
+
+        <CareTrendChart medicines={medicines} checkins={checkins} alerts={alerts} />
 
         {/* Elder Details, Medicines, Check-ins */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

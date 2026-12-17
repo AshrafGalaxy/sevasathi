@@ -15,6 +15,7 @@ import { useDashboardAlertNotifier } from "../notifications";
 import type { DemoStateResponse, Role } from "../types";
 import { AdherenceRing } from "./AdherenceRing";
 import { AlertsSection } from "./AlertsSection";
+import { CareTrendChart } from "./CareTrendChart";
 import { DemoControlsBar } from "./DemoControlsBar";
 import { PendantPanel } from "./PendantPanel";
 
@@ -314,7 +315,10 @@ export function FamilyDashboard({ state, connected, onSwitchRole }: Props) {
           </section>
         </div>
 
-        {/* 3. Pendant Panel */}
+        {/* 3. Care & Adherence Trend */}
+        <CareTrendChart medicines={medicines} checkins={checkins} alerts={alerts} />
+
+        {/* 4. Pendant Panel */}
         <PendantPanel
           pendant={pendant}
           events={pendant_events}
