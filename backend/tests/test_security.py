@@ -93,3 +93,43 @@ async def test_rate_limiter_enforces_429(monkeypatch):
             assert (await client.post("/api/alerts", json={"trigger_type": "help_button"})).status_code == 429
     finally:
         reset_rate_limits()
+
+
+@pytest.mark.asyncio
+async def test_security_headers_and_public_config():
+    await store.ensure_seeded()
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=10.0) as client:
+        r = await client.get("/api/config")
+        assert r.status_code == 200
+        assert "auth_required" in r.json()
+        assert r.headers["x-content-type-options"] == "nosniff"
+        assert r.headers["x-frame-options"] == "DENY"
+
+
+@pytest.mark.asyncio
+async def test_twilio_dtmf_signature_verification(monkeypatch):
+    await store.ensure_seeded()
+    monkeypatch.setattr(settings, "twilio_auth_token", "twilio-secret-token")
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test", timeout=10.0) as client:
+        alert = (await client.post("/api/alerts", json={"trigger_type": "help_button"})).json()
+        url = f"http://test/api/alerts/{alert['id']}/dtmf-accept"
+        payload = {"Digits": "1", "actor_name": "Suman", "actor_role": "Family"}
+
+        # Missing signature -> 401
+        bad = await client.post(f"/api/alerts/{alert['id']}/dtmf-accept", json=payload)
+        assert bad.status_code == 401
+
+        # Valid HMAC-SHA1 signature -> 200
+        data = url + "".join(f"{k}{payload[k]}" for k in sorted(payload.keys()))
+        sig = base64.b64encode(
+            hmac.new(b"twilio-secret-token", data.encode("utf-8"), hashlib.sha1).digest()
+        ).decode("ascii")
+        ok = await client.post(
+            f"/api/alerts/{alert['id']}/dtmf-accept",
+            headers={"X-Twilio-Signature": sig},
+            json=payload,
+        )
+        assert ok.status_code == 200
+        assert ok.json()["status"] == "Accepted"
