@@ -1,6 +1,6 @@
 import pytest
 
-from app.pendant_adapter import normalize_pendant_payload
+from app.pendant_adapter import normalize_pendant_payload, parse_text_pendant_payload
 
 
 def test_event_type_aliases():
@@ -44,3 +44,21 @@ def test_dedup_key_priority():
     assert by_id.dedup_key == "id:D1:e1"
     assert by_ts.dedup_key == "ts:D1:heartbeat:123"
     assert by_win.dedup_key.startswith("win:D1:")
+
+
+def test_parse_text_startup_online_is_heartbeat():
+    parsed = parse_text_pendant_payload(
+        "Bed-12 started (USB power)",
+        title="Fall detector online",
+        event_id="boot-1",
+    )
+    assert parsed["device_id"] == "Bed-12"
+    assert parsed["event_type"] == "heartbeat"
+
+    fall_parsed = parse_text_pendant_payload(
+        "Bed-12: FALL detected, no response in 15 s.",
+        title="FALL DETECTED",
+        event_id="fall-1",
+    )
+    assert fall_parsed["device_id"] == "Bed-12"
+    assert fall_parsed["event_type"] == "fall"
