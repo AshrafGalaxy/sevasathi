@@ -26,8 +26,12 @@ frontend/playwright-report/
 Thumbs.db
 
 # Private / Local Docs
+local_context/
+docs/SevaSathi_Project_Guide.pdf
 prototype.pdf
 docs/PROTOTYPE_SPEC.md
 circuit.pdf
 *.ino
 *.docx
+*.pptx
+SevaSathi*.pdf

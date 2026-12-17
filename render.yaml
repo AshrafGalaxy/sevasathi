@@ -27,5 +27,7 @@ services:
         sync: false
       - key: PENDANT_DEVICE_KEY
         generateValue: true
+      - key: NTFY_TOPIC_URL
+        sync: false
       - key: CORS_ORIGINS
         value: "*"
