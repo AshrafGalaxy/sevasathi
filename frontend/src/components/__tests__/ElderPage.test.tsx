@@ -72,5 +72,9 @@ describe("ElderPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "CANCEL" }));
     expect(screen.queryByRole("button", { name: "CANCEL" })).not.toBeInTheDocument();
+
+    const contrastBtn = screen.getByRole("button", { name: /High Contrast/ });
+    fireEvent.click(contrastBtn);
+    expect(screen.getByRole("button", { name: "High Contrast: ON" })).toBeInTheDocument();
   });
 });
