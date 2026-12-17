@@ -10,6 +10,7 @@ import {
   Stethoscope,
   UserCheck,
 } from "lucide-react";
+import { useDashboardAlertNotifier } from "../notifications";
 import type { DemoStateResponse, Role } from "../types";
 import { AdherenceRing } from "./AdherenceRing";
 import { AlertsSection } from "./AlertsSection";
@@ -41,6 +42,7 @@ function pillColorDot(name: string): string {
 export function DoctorDashboard({ state, connected, onSwitchRole }: Props) {
   const [responderMode, setResponderMode] = useState<"Doctor" | "Care Partner">("Doctor");
   const { elder, medicines, checkins, alerts } = state;
+  useDashboardAlertNotifier(alerts, elder.name);
 
   const actorName = responderMode === "Doctor" ? elder.doctor_name : elder.care_partner_name;
   const activeCount = alerts.filter((a) => a.status !== "Resolved" && a.status !== "Cancelled").length;

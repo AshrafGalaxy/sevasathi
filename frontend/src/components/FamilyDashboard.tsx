@@ -11,6 +11,7 @@ import {
   Wifi,
   WifiOff,
 } from "lucide-react";
+import { useDashboardAlertNotifier } from "../notifications";
 import type { DemoStateResponse, Role } from "../types";
 import { AdherenceRing } from "./AdherenceRing";
 import { AlertsSection } from "./AlertsSection";
@@ -42,6 +43,7 @@ function pillColorDot(name: string): string {
 
 export function FamilyDashboard({ state, connected, onSwitchRole }: Props) {
   const { elder, medicines, checkins, alerts, pendant, pendant_events } = state;
+  useDashboardAlertNotifier(alerts, elder.name);
   const lastCheckin = checkins[0] ?? null;
   const activeCount = alerts.filter((a) => a.status !== "Resolved" && a.status !== "Cancelled").length;
   const takenCount = medicines.filter((m) => m.status === "taken").length;

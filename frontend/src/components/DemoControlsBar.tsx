@@ -1,6 +1,7 @@
-import { Activity, HeartPulse, Pill, RotateCcw, Sparkles } from "lucide-react";
+import { Activity, Bell, HeartPulse, Pill, RotateCcw, Sparkles } from "lucide-react";
 import { useState } from "react";
 import { resetDemoData, simulatePendantFall, triggerMedicineReminderNow } from "../api";
+import { requestBrowserNotifications } from "../notifications";
 import type { Role } from "../types";
 
 interface Props {
@@ -21,6 +22,14 @@ export function DemoControlsBar({
   onSwitchRole,
 }: Props) {
   const [busyAction, setBusyAction] = useState<string | null>(null);
+  const [notifPermission, setNotifPermission] = useState<string>(() =>
+    typeof window !== "undefined" && "Notification" in window ? window.Notification.permission : "unsupported"
+  );
+
+  async function handleEnableNotifications() {
+    const result = await requestBrowserNotifications();
+    setNotifPermission(result);
+  }
 
   async function runAction(key: string, fn: () => Promise<unknown>) {
     setBusyAction(key);
@@ -65,7 +74,18 @@ export function DemoControlsBar({
           </div>
 
           {/* Segmented Role Tabs */}
-          <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+          <div className="flex flex-wrap items-center gap-2">
+            {notifPermission === "default" && (
+              <button
+                type="button"
+                onClick={handleEnableNotifications}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs font-bold cursor-pointer"
+              >
+                <Bell className="w-3.5 h-3.5" />
+                Enable Alerts
+              </button>
+            )}
+            <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
             {(
               [
                 { id: "elder", label: "Elder Unit" },
@@ -91,6 +111,7 @@ export function DemoControlsBar({
             >
               All Roles
             </button>
+            </div>
           </div>
         </div>
 
