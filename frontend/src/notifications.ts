@@ -17,8 +17,14 @@ export async function requestBrowserNotifications(): Promise<NotificationPermiss
   return window.Notification.requestPermission();
 }
 
-export function triggerDashboardAlertNotification(alert: AlertRecord, elderName: string): void {
-  playAlertSentTone();
+export function triggerDashboardAlertNotification(
+  alert: AlertRecord,
+  elderName: string,
+  playTone = true
+): void {
+  if (playTone) {
+    playAlertSentTone();
+  }
   if (typeof window === "undefined" || !("Notification" in window)) return;
   if (window.Notification.permission !== "granted") return;
 
@@ -40,15 +46,26 @@ export function useDashboardAlertNotifier(alerts: AlertRecord[], elderName: stri
 
   useEffect(() => {
     const activeAlerts = alerts.filter((a) => a.status === "Created" || a.status === "Notified");
+    const activeIdSet = new Set(activeAlerts.map((a) => a.id));
+
     if (seenIdsRef.current === null) {
-      seenIdsRef.current = new Set(activeAlerts.map((a) => a.id));
+      seenIdsRef.current = activeIdSet;
       return;
     }
 
+    // Prune resolved/cancelled IDs so seenIdsRef stays bounded over long sessions
+    for (const id of Array.from(seenIdsRef.current)) {
+      if (!activeIdSet.has(id)) {
+        seenIdsRef.current.delete(id);
+      }
+    }
+
+    let playedTone = false;
     for (const alert of activeAlerts) {
       if (!seenIdsRef.current.has(alert.id)) {
         seenIdsRef.current.add(alert.id);
-        triggerDashboardAlertNotification(alert, elderName);
+        triggerDashboardAlertNotification(alert, elderName, !playedTone);
+        playedTone = true;
       }
     }
   }, [alerts, elderName]);
