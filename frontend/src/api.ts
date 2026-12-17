@@ -1,21 +1,59 @@
 import type { AlertRecord, CheckinRecord, DemoStateResponse, MedicineItem } from "./types";
 
 const BASE = (import.meta.env.VITE_API_BASE_URL || "").replace(/\/$/, "");
+const AUTH_TOKEN_KEY = "sevasathi_auth_token";
+
+export function getStoredAuthToken(): string {
+  if (typeof window === "undefined") return "";
+  return window.localStorage.getItem(AUTH_TOKEN_KEY) || "";
+}
+
+export function setStoredAuthToken(token: string): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.setItem(AUTH_TOKEN_KEY, token.trim());
+}
+
+export function clearStoredAuthToken(): void {
+  if (typeof window === "undefined") return;
+  window.localStorage.removeItem(AUTH_TOKEN_KEY);
+}
+
+export interface PublicConfig {
+  auth_required: boolean;
+  demo_mode: boolean;
+  backend_mode: "supabase" | "sqlite_demo";
+}
 
 function apiUrl(path: string): string {
   return `${BASE}${path}`;
 }
 
+export class UnauthorizedError extends Error {
+  constructor(message = "Authentication required") {
+    super(message);
+    this.name = "UnauthorizedError";
+  }
+}
+
 async function requestJson<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = getStoredAuthToken();
+  const authHeader: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
   const resp = await fetch(apiUrl(path), {
-    headers: { "Content-Type": "application/json", ...(options?.headers || {}) },
+    headers: { "Content-Type": "application/json", ...authHeader, ...(options?.headers || {}) },
     ...options,
   });
+  if (resp.status === 401) {
+    throw new UnauthorizedError("Invalid or missing authentication token");
+  }
   if (!resp.ok) {
     const text = await resp.text();
     throw new Error(text || `HTTP ${resp.status}`);
   }
   return resp.json() as Promise<T>;
+}
+
+export function fetchPublicConfig(): Promise<PublicConfig> {
+  return requestJson<PublicConfig>("/api/config");
 }
 
 export function fetchState(): Promise<DemoStateResponse> {
@@ -53,7 +91,11 @@ export function subscribeToState(
 
   const connect = () => {
     if (closed) return;
-    source = new EventSource(apiUrl("/api/events/stream"));
+    const token = getStoredAuthToken();
+    const streamPath = token
+      ? `/api/events/stream?token=${encodeURIComponent(token)}`
+      : "/api/events/stream";
+    source = new EventSource(apiUrl(streamPath));
 
     source.onopen = () => {
       backoffMs = 1000;
