@@ -28,6 +28,11 @@ def rate_limit_guard(request: Request) -> None:
     while bucket and bucket[0] < cutoff:
         bucket.popleft()
 
+    if len(_BUCKETS) > 1000:
+        stale_keys = [k for k, q in _BUCKETS.items() if not q or q[-1] < cutoff]
+        for k in stale_keys:
+            _BUCKETS.pop(k, None)
+
     if len(bucket) >= limit:
         raise HTTPException(status_code=429, detail="Rate limit exceeded")
 

@@ -1,3 +1,4 @@
+import asyncio
 import json
 import logging
 import sqlite3
@@ -159,16 +160,22 @@ class DemoStore:
         self.mode: str = "supabase" if settings.use_supabase else "sqlite_demo"
         self.db_path = settings.sqlite_path
         self._sb_client: Optional[httpx.AsyncClient] = None
+        self._sb_loop: Optional[asyncio.AbstractEventLoop] = None
         self._seeded: bool = False
         if self.mode == "sqlite_demo":
             self._init_sqlite()
 
     def _get_sb_client(self) -> httpx.AsyncClient:
-        if self._sb_client is None or self._sb_client.is_closed:
+        try:
+            loop = asyncio.get_running_loop()
+        except RuntimeError:
+            loop = None
+        if self._sb_client is None or self._sb_client.is_closed or self._sb_loop is not loop:
             self._sb_client = httpx.AsyncClient(
                 timeout=httpx.Timeout(10.0, connect=5.0),
                 limits=httpx.Limits(max_connections=20, max_keepalive_connections=10),
             )
+            self._sb_loop = loop
         return self._sb_client
 
     async def close(self) -> None:
