@@ -24,13 +24,17 @@ function formatTs(iso: string | null): string {
 export function PendantPanel({ pendant, events, offlineSeconds, demoMode = true }: Props) {
   const [simulating, setSimulating] = useState(false);
   const [showRaw, setShowRaw] = useState(false);
+  const [panelError, setPanelError] = useState<string | null>(null);
 
   const fallEvents = events.filter((e) => e.event_type === "fall" || e.event_type === "sos");
 
   async function handleSimulateFall() {
     setSimulating(true);
+    setPanelError(null);
     try {
       await simulatePendantFall();
+    } catch {
+      setPanelError("Could not simulate pendant fall. Check backend connection.");
     } finally {
       setSimulating(false);
     }
@@ -73,6 +77,21 @@ export function PendantPanel({ pendant, events, offlineSeconds, demoMode = true 
       </div>
 
       <div className="p-5 space-y-5">
+        {panelError && (
+          <div
+            role="alert"
+            className="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center justify-between gap-2"
+          >
+            <span>{panelError}</span>
+            <button
+              type="button"
+              onClick={() => setPanelError(null)}
+              className="underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
         {/* Visual Status Tiles */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
           <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center gap-3">

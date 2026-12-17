@@ -58,6 +58,7 @@ function secondsRemaining(nextIso: string | null, nowMs: number): number | null 
 export function AlertsSection({ alerts, actorName, actorRole, escalationSeconds }: Props) {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [expandedLogs, setExpandedLogs] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
@@ -70,8 +71,11 @@ export function AlertsSection({ alerts, actorName, actorRole, escalationSeconds 
 
   async function onAccept(id: string) {
     setBusyId(id);
+    setActionError(null);
     try {
       await acceptAlert(id, actorName, actorRole);
+    } catch {
+      setActionError("Could not accept alert. Please check your connection and try again.");
     } finally {
       setBusyId(null);
     }
@@ -79,8 +83,11 @@ export function AlertsSection({ alerts, actorName, actorRole, escalationSeconds 
 
   async function onResolve(id: string) {
     setBusyId(id);
+    setActionError(null);
     try {
       await resolveAlert(id, actorName, actorRole);
+    } catch {
+      setActionError("Could not resolve alert. Please check your connection and try again.");
     } finally {
       setBusyId(null);
     }
@@ -113,6 +120,22 @@ export function AlertsSection({ alerts, actorName, actorRole, escalationSeconds 
             </div>
           </div>
         </div>
+
+        {actionError && (
+          <div
+            role="alert"
+            className="mx-5 mt-4 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-bold flex items-center justify-between gap-2"
+          >
+            <span>{actionError}</span>
+            <button
+              type="button"
+              onClick={() => setActionError(null)}
+              className="underline cursor-pointer"
+            >
+              Dismiss
+            </button>
+          </div>
+        )}
 
         {activeAlerts.length === 0 ? (
           <div className="p-8 flex flex-col items-center justify-center text-center gap-2">
