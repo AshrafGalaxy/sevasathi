@@ -24,6 +24,7 @@ from app.storage import now_iso, now_utc, store
 
 logger = logging.getLogger("sevasathi")
 _pending_tasks: set[asyncio.Task[Any]] = set()
+_dedup_inflight: set[str] = set()
 
 
 def _on_background_task_done(task: asyncio.Task[Any]) -> None:
@@ -269,26 +270,31 @@ async def handle_medicine_action(med_id: str, action: str, snooze_minutes: int =
 
 async def process_pendant_payload(raw_payload: dict[str, Any]) -> dict[str, Any]:
     normalized = normalize_pendant_payload(raw_payload)
+    dedup_key = normalized.dedup_key
 
-    if await store.has_pendant_dedup_key(normalized.dedup_key):
+    if dedup_key in _dedup_inflight or await store.has_pendant_dedup_key(dedup_key):
         return {
             "status": "ignored_duplicate",
-            "dedup_key": normalized.dedup_key,
+            "dedup_key": dedup_key,
             "device_id": normalized.device_id,
         }
 
-    now = now_iso()
-    event_record = PendantEventRecord(
-        id=f"pev-{uuid.uuid4().hex[:8]}",
-        device_id=normalized.device_id,
-        dedup_key=normalized.dedup_key,
-        event_type=normalized.event_type,
-        is_test=normalized.is_test,
-        battery_voltage=normalized.battery_voltage,
-        raw_payload=normalized.raw_payload,
-        created_at=now,
-    )
-    await store.insert_pendant_event(event_record)
+    _dedup_inflight.add(dedup_key)
+    try:
+        now = now_iso()
+        event_record = PendantEventRecord(
+            id=f"pev-{uuid.uuid4().hex[:8]}",
+            device_id=normalized.device_id,
+            dedup_key=dedup_key,
+            event_type=normalized.event_type,
+            is_test=normalized.is_test,
+            battery_voltage=normalized.battery_voltage,
+            raw_payload=normalized.raw_payload,
+            created_at=now,
+        )
+        await store.insert_pendant_event(event_record)
+    finally:
+        _dedup_inflight.discard(dedup_key)
 
     existing_device = await store.get_pendant_by_id(normalized.device_id)
     # Battery voltage is shown ONLY if the pendant sends it.
