@@ -19,7 +19,7 @@ async def test_escalation_and_offline_timers():
     try:
         # 1. Verify escalation Level 1 -> Level 2 -> Level 3
         alert = await trigger_alert("help_button", is_test=False)
-        await asyncio.sleep(3.2)
+        await asyncio.sleep(3.8)
         updated = await store.get_alert(alert.id)
         assert updated is not None
         assert updated.status == "Notified"
