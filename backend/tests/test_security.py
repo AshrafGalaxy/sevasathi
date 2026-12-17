@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -7,6 +8,7 @@ import time
 import httpx
 import pytest
 
+from app import service
 from app.config import settings
 from app.main import app
 from app.ratelimit import reset_rate_limits
@@ -133,3 +135,60 @@ async def test_twilio_dtmf_signature_verification(monkeypatch):
         )
         assert ok.status_code == 200
         assert ok.json()["status"] == "Accepted"
+
+
+@pytest.mark.asyncio
+async def test_twilio_dtmf_accepts_form_urlencoded(monkeypatch):
+    monkeypatch.setattr(settings, "twilio_auth_token", "twilio-secret-token")
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        created = await client.post("/api/alerts", json={"trigger_type": "help_button"})
+        alert = created.json()
+        url = f"http://test/api/alerts/{alert['id']}/dtmf-accept"
+        params = {"Digits": "1", "actor_name": "Phone Responder", "actor_role": "Family"}
+        data = url + "".join(f"{k}{params[k]}" for k in sorted(params.keys()))
+        sig = base64.b64encode(
+            hmac.new(b"twilio-secret-token", data.encode("utf-8"), hashlib.sha1).digest()
+        ).decode("ascii")
+        resp = await client.post(
+            f"/api/alerts/{alert['id']}/dtmf-accept",
+            headers={"X-Twilio-Signature": sig},
+            data=params,
+        )
+        assert resp.status_code == 200
+        assert resp.json()["status"] == "Accepted"
+
+
+@pytest.mark.asyncio
+async def test_storage_pooling_and_sqlite_fallback(monkeypatch, tmp_path):
+    monkeypatch.setattr(store, "db_path", str(tmp_path / "fallback.db"))
+    monkeypatch.setattr(store, "mode", "supabase")
+    c1 = store._get_sb_client()
+    c2 = store._get_sb_client()
+    assert c1 is c2
+    store.fallback_to_sqlite("ConnectTimeout")
+    assert store.mode == "sqlite_demo"
+    elder = await store.get_elder()
+    assert elder.name == "Kamala Devi"
+    await store.close()
+
+
+@pytest.mark.asyncio
+async def test_background_watcher_backoff_on_connect_timeout(monkeypatch):
+    sleep_calls: list[float] = []
+
+    async def fake_list_alerts():
+        raise httpx.ConnectTimeout("timeout")
+
+    async def fake_sleep(seconds: float) -> None:
+        sleep_calls.append(seconds)
+        if len(sleep_calls) >= 3:
+            raise asyncio.CancelledError()
+
+    monkeypatch.setattr(service.store, "list_alerts", fake_list_alerts)
+    monkeypatch.setattr(service.asyncio, "sleep", fake_sleep)
+
+    with pytest.raises(asyncio.CancelledError):
+        await service.background_watcher_loop()
+
+    assert sleep_calls == [2.0, 4.0, 8.0]
