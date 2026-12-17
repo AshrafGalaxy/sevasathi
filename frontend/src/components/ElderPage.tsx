@@ -44,6 +44,20 @@ export function ElderPage({ state, onExitRole }: Props) {
   const [notWellPromptOpen, setNotWellPromptOpen] = useState(false);
   const [medToast, setMedToast] = useState<string | null>(null);
   const [queuedCount, setQueuedCount] = useState(() => readOfflineQueue().length);
+  const [highContrast, setHighContrast] = useState(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("sevasathi_elder_contrast") === "1";
+  });
+
+  function toggleHighContrast() {
+    setHighContrast((prev) => {
+      const next = !prev;
+      if (typeof window !== "undefined") {
+        window.localStorage.setItem("sevasathi_elder_contrast", next ? "1" : "0");
+      }
+      return next;
+    });
+  }
 
   const t = ELDER_TRANSLATIONS[lang];
 
@@ -288,7 +302,11 @@ export function ElderPage({ state, onExitRole }: Props) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-950 flex flex-col justify-between p-4 sm:p-6 select-none relative">
+    <div
+      className={`min-h-screen flex flex-col justify-between p-4 sm:p-6 select-none relative transition-colors ${
+        highContrast ? "bg-slate-950 text-amber-200" : "bg-slate-100 text-slate-950"
+      }`}
+    >
       {/* Top Row: Language Switch + Tiny Exit Role */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
@@ -307,7 +325,19 @@ export function ElderPage({ state, onExitRole }: Props) {
           ))}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <button
+            type="button"
+            onClick={toggleHighContrast}
+            aria-pressed={highContrast}
+            className={`px-3 py-1.5 rounded-full border text-xs font-extrabold cursor-pointer transition-colors ${
+              highContrast
+                ? "bg-amber-300 text-slate-950 border-amber-200"
+                : "bg-white text-slate-800 border-slate-300 hover:bg-slate-200"
+            }`}
+          >
+            {highContrast ? "High Contrast: ON" : "High Contrast"}
+          </button>
           <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-100 border border-emerald-400 text-emerald-950 font-bold text-sm">
             <Volume2 className="w-4 h-4" />
             {t.soundOn}
@@ -406,11 +436,26 @@ export function ElderPage({ state, onExitRole }: Props) {
         )}
 
         {!showSendFailed && activeAlert && (activeAlert.status === "Created" || activeAlert.status === "Notified") && (
-          <div className="bg-blue-800 text-white border-4 border-blue-950 rounded-3xl p-6 shadow-lg flex items-center gap-4">
-            <BellRing className="w-12 h-12 shrink-0 animate-pulse" />
-            <div>
-              <div className="text-3xl sm:text-4xl font-black">{t.statusSent}</div>
-              <div className="text-xl font-bold text-blue-100 mt-1">{t.statusSentSub}</div>
+          <div className="bg-blue-800 text-white border-4 border-blue-950 rounded-3xl p-6 shadow-lg space-y-4">
+            <div className="flex items-center gap-4">
+              <BellRing className="w-12 h-12 shrink-0 animate-pulse" />
+              <div>
+                <div className="text-3xl sm:text-4xl font-black">{t.statusSent}</div>
+                <div className="text-xl font-bold text-blue-100 mt-1">{t.statusSentSub}</div>
+              </div>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center text-xs sm:text-sm font-extrabold">
+              <div className="py-2 px-2 rounded-xl bg-white text-blue-950">1. Sent</div>
+              <div
+                className={`py-2 px-2 rounded-xl ${
+                  activeAlert.status === "Notified"
+                    ? "bg-white text-blue-950"
+                    : "bg-blue-900/60 text-blue-200"
+                }`}
+              >
+                2. Notified
+              </div>
+              <div className="py-2 px-2 rounded-xl bg-blue-900/60 text-blue-200">3. Help Coming</div>
             </div>
           </div>
         )}
@@ -484,9 +529,31 @@ export function ElderPage({ state, onExitRole }: Props) {
       {/* 5-Second HELP Countdown Modal */}
       {countdown !== null && (
         <div className="fixed inset-0 z-50 bg-red-950/95 text-white flex flex-col items-center justify-center p-6 text-center">
-          <div className="text-3xl sm:text-4xl font-extrabold mb-4">{t.countdownTitle}</div>
-          <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-red-600 border-8 border-white flex items-center justify-center text-8xl font-black mb-10 shadow-2xl">
-            {countdown}
+          <div className="text-3xl sm:text-4xl font-extrabold mb-6">{t.countdownTitle}</div>
+          <div className="relative w-48 h-48 sm:w-56 sm:h-56 flex items-center justify-center mb-10">
+            <svg className="absolute inset-0 w-full h-full -rotate-90" viewBox="0 0 200 200">
+              <circle
+                cx="100"
+                cy="100"
+                r="84"
+                fill="#dc2626"
+                stroke="rgba(255,255,255,0.25)"
+                strokeWidth="14"
+              />
+              <circle
+                cx="100"
+                cy="100"
+                r="84"
+                fill="none"
+                stroke="#ffffff"
+                strokeWidth="14"
+                strokeLinecap="round"
+                strokeDasharray={2 * Math.PI * 84}
+                strokeDashoffset={(2 * Math.PI * 84 * (5 - countdown)) / 5}
+                className="transition-all duration-500"
+              />
+            </svg>
+            <span className="relative text-8xl font-black">{countdown}</span>
           </div>
           <button
             onClick={handleCancelCountdown}
